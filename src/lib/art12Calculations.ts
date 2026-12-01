@@ -71,12 +71,15 @@ export const IBS_PLENO = 17.7
 
 /** CBS editável (decisão da CEO, 04/10): o contador simula outra projeção ANTES da
  *  publicação e digita a alíquota REAL depois que o Senado fixar (art. 349). Escopo
- *  da rodada: SÓ 2027 e 2028 (mesma regra do art. 347 — referência − 0,1 p.p.).
- *  Premissa IT registrada: o default 8,8% é a referência estimada já reduzida em
- *  0,1 p.p. (chancela da CEO mantida — ouros intactos). 2026 é cravado em lei
- *  (art. 342, 0,9%) e NÃO é editável. IBS 2027-28 = 0,1% cravado (art. 344). */
+ *  da rodada: SÓ 2027 e 2028 (mesma regra do art. 347).
+ *  Premissa IT registrada (determinação da Adri): enquanto o Senado não fixar a CBS
+ *  (art. 349 do ADCT), a projeção usada é a proposta do TCU — Acórdão TC 006.529/2026-7
+ *  (Plenário, 28/10/2026): alíquota de referência calculada 11,3468%, arredondada para
+ *  11,3% conforme art. 349, §14, da LC 214/2025 (com redutor de 44,2% para compras da
+ *  administração pública). 2026 é cravado em lei (art. 342, 0,9%) e NÃO é editável.
+ *  IBS 2027-28 = 0,1% cravado (art. 344). */
 export const CBS_EDITAVEL_EXERCICIOS: ExercicioKey[] = [2027, 2028]
-export const CBS_DEFAULT = 8.8
+export const CBS_DEFAULT = 11.3
 
 /** Aplica o override de CBS do usuário (quando houver) na linha do cronograma.
  *  Fora de 2027/2028 (ou sem override) devolve a linha ORIGINAL — nada muda. */
@@ -89,15 +92,15 @@ export function aplicarOverrideCbsArt12(row: ScheduleRowArt, cbsOverride?: numbe
 
 export const CRONOGRAMA_ART12: ScheduleRowArt[] = [
   { exercicio: 2026, cbsRate: 0.9, ibsRate: 0.1, icmsPct: 100, ipiZero: false, habilitado: true },
-  { exercicio: 2027, cbsRate: 8.8, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
-  { exercicio: 2028, cbsRate: 8.8, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
-  { exercicio: 2029, cbsRate: 8.8, ibsRate: 1.77, icmsPct: 90, ipiZero: true, habilitado: true },
-  { exercicio: 2030, cbsRate: 8.8, ibsRate: 3.54, icmsPct: 80, ipiZero: true, habilitado: true },
-  { exercicio: 2031, cbsRate: 8.8, ibsRate: 5.31, icmsPct: 70, ipiZero: true, habilitado: true },
-  { exercicio: 2032, cbsRate: 8.8, ibsRate: 7.08, icmsPct: 60, ipiZero: true, habilitado: true },
+  { exercicio: 2027, cbsRate: 11.3, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
+  { exercicio: 2028, cbsRate: 11.3, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
+  { exercicio: 2029, cbsRate: 11.3, ibsRate: 1.77, icmsPct: 90, ipiZero: true, habilitado: true },
+  { exercicio: 2030, cbsRate: 11.3, ibsRate: 3.54, icmsPct: 80, ipiZero: true, habilitado: true },
+  { exercicio: 2031, cbsRate: 11.3, ibsRate: 5.31, icmsPct: 70, ipiZero: true, habilitado: true },
+  { exercicio: 2032, cbsRate: 11.3, ibsRate: 7.08, icmsPct: 60, ipiZero: true, habilitado: true },
   {
     exercicio: 2033,
-    cbsRate: 8.8,
+    cbsRate: 11.3,
     ibsRate: IBS_PLENO,
     icmsPct: 0,
     ipiZero: true,
