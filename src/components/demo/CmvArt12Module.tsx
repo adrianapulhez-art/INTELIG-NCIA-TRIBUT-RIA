@@ -504,8 +504,9 @@ export function CmvArt12Module() {
   // DIRETO do TaxContext — a MESMA fonte que o "Zerar campos" limpa. Zero lá = zero aqui.
   const { purchasesItems, addPurchaseItem, updatePurchaseItem, cenarioAtivo } = useTaxContext()
 
-  // CBS EDITÁVEL (decisão da CEO, 04/10): só 2027/2028 — default 8,8% preserva os
-  // ouros chancelados; o contador digita outra projeção ou a alíquota real do Senado.
+  // CBS EDITÁVEL (decisão da CEO, 04/10): só 2027/2028 — default 10,4% é a alíquota-padrão
+  // fixada pelo Senado (PRS 76/2026, LC 214 art. 349 §14; referência 10,5% − 0,1 p.p. que
+  // compensa o IBS de 0,1%); o contador digita outra projeção quando quiser.
   // Persistido sob chave namespaced por cenário (it_cbs_<cenarioId>) com fallback legado.
   const cenarioId = cenarioAtivo?.id ?? null
   const cbsStorageKey = useMemo(() => getNamespacedKey('cbs', cenarioId), [cenarioId])
@@ -792,8 +793,8 @@ export function CmvArt12Module() {
                 className="w-24 h-8 text-xs font-mono bg-white border-slate-300 text-slate-900 focus-visible:ring-amber-500"
               />
               <span className="text-xs font-mono font-bold text-slate-700">%</span>
-              <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-mono font-bold border-amber-300 bg-amber-50 text-amber-800">
-                ESTIMADA — pendente de fixação (Senado, art. 349)
+              <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-mono font-bold border-emerald-300 bg-emerald-50 text-emerald-800">
+                FIXADA PELO SENADO — PRS 76/2026 (art. 349 §14) — padrão 10,4%, referência 10,5%
               </span>
               {cbsOverride !== undefined && cbsOverride !== CBS_DEFAULT && (
                 <button
@@ -801,7 +802,7 @@ export function CmvArt12Module() {
                   onClick={() => setCbsOverride(undefined)}
                   className="text-xs font-medium text-[#b87c14] hover:text-[#5c3e06] underline underline-offset-2 cursor-pointer ml-1"
                 >
-                  voltar ao padrão 8,8%
+                  voltar ao padrão 10,4%
                 </button>
               )}
             </>

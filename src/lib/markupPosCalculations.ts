@@ -4,7 +4,7 @@ import { calculatePgdas, SimplesAnexoId } from './simplesCalculations'
 /** Constantes de referência (proteção de ouro) */
 export const REFERENCIAS_MARKUP_POS = {
   ICMS_PADRAO_PCT: 18.0, // Fator 0,8200 (transição LP/LR)
-  CBS_PADRAO_PCT: 26.5, // 26,50% por fora (estimativa Senado)
+  CBS_PADRAO_PCT: 10.4, // 10,40% por fora — alíquota-PADRÃO 2027/2028 (referência 10,5% fixada pelo Senado, PRS 76/2026; LC 214 art. 349 §14)
   IBS_PADRAO_PCT: 0.1, // 0,10% por fora (alíquota-teste LC 214 art. 346)
   MARGEM_PADRAO_PCT: 51.9, // 51,90% chancelada pré-reforma
   QUANTIDADE_PADRAO: 24, // 24 un. caso canônico

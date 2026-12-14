@@ -72,14 +72,15 @@ export const IBS_PLENO = 17.7
 /** CBS editável (decisão da CEO, 04/10): o contador simula outra projeção ANTES da
  *  publicação e digita a alíquota REAL depois que o Senado fixar (art. 349). Escopo
  *  da rodada: SÓ 2027 e 2028 (mesma regra do art. 347).
- *  Premissa IT registrada (determinação da Adri): enquanto o Senado não fixar a CBS
- *  (art. 349 do ADCT), a projeção usada é a proposta do TCU — Acórdão TC 006.529/2026-7
- *  (Plenário, 28/10/2026): alíquota de referência calculada 11,3468%, arredondada para
- *  11,3% conforme art. 349, §14, da LC 214/2025 (com redutor de 44,2% para compras da
- *  administração pública). 2026 é cravado em lei (art. 342, 0,9%) e NÃO é editável.
+ *  FONTE (chancelada pela Adri, 09/12/2026): o Senado Federal fixou a CBS de referência
+ *  de 2027 em 10,5% — Resolução do Senado PRS 76/2026 (parecer Eduardo Braga ao AVS 1/2026),
+ *  nos termos do art. 349, §14, da LC 214/2025. A resolução reduz 0,1 p.p. da referência para
+ *  compensar o IBS de 0,1% em 2027–2028: alíquota-PADRÃO (a que incide) = 10,4% em 2027 e 2028.
+ *  Redutor de compras públicas: 39,7% (o TCU havia proposto 44,2%).
+ *  2026 é cravado em lei (art. 342, 0,9%) e NÃO é editável.
  *  IBS 2027-28 = 0,1% cravado (art. 344). */
 export const CBS_EDITAVEL_EXERCICIOS: ExercicioKey[] = [2027, 2028]
-export const CBS_DEFAULT = 11.3
+export const CBS_DEFAULT = 10.4
 
 /** Aplica o override de CBS do usuário (quando houver) na linha do cronograma.
  *  Fora de 2027/2028 (ou sem override) devolve a linha ORIGINAL — nada muda. */
@@ -92,8 +93,10 @@ export function aplicarOverrideCbsArt12(row: ScheduleRowArt, cbsOverride?: numbe
 
 export const CRONOGRAMA_ART12: ScheduleRowArt[] = [
   { exercicio: 2026, cbsRate: 0.9, ibsRate: 0.1, icmsPct: 100, ipiZero: false, habilitado: true },
-  { exercicio: 2027, cbsRate: 11.3, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
-  { exercicio: 2028, cbsRate: 11.3, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
+  // 2027/2028: CBS padrão 10,4% (referência 10,5% do Senado − 0,1 p.p. que compensa o IBS
+  // de 0,1%) — PRS 76/2026. Anos seguintes PRESERVADOS (a fonte não citou novos percentuais).
+  { exercicio: 2027, cbsRate: 10.4, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
+  { exercicio: 2028, cbsRate: 10.4, ibsRate: 0.1, icmsPct: 100, ipiZero: true, habilitado: true },
   { exercicio: 2029, cbsRate: 11.3, ibsRate: 1.77, icmsPct: 90, ipiZero: true, habilitado: true },
   { exercicio: 2030, cbsRate: 11.3, ibsRate: 3.54, icmsPct: 80, ipiZero: true, habilitado: true },
   { exercicio: 2031, cbsRate: 11.3, ibsRate: 5.31, icmsPct: 70, ipiZero: true, habilitado: true },

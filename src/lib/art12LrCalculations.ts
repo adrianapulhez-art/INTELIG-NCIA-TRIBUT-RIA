@@ -5,6 +5,7 @@ import {
   roundHalfUp,
   fmtSN,
 } from './art12SnCalculations'
+import { CBS_DEFAULT } from './art12Calculations'
 
 export interface ResultadoCelulaLrXLr {
   id: string
@@ -72,7 +73,7 @@ export interface ResultadoCelulaLrXLr {
  *
  * CARD 02 (Fornecedor LR, 2027, Régua A):
  * receita líquida a preservar 31.551,96 (= 42.400 − 7.632 − 3.216,04)
- * (+) CBS 8,8% = 2.776,57 (por fora)
+ * (+) CBS alíquota-padrão (default 10,4% — PRS 76/2026, LC 214 art. 349 §14) por fora
  * (+) IBS 0,1% = 31,55 (por fora)
  * subtotal 34.360,08
  * (÷ 0,82) = nota 41.902,54
@@ -88,7 +89,7 @@ export interface ResultadoCelulaLrXLr {
  */
 export function calcularCelulaLrXLr(
   item?: ItemIntegracaoArt12,
-  cbsAliquotaPct: number = 8.8,
+  cbsAliquotaPct: number = CBS_DEFAULT,
 ): ResultadoCelulaLrXLr {
   const qtd = item?.quantity && item.quantity > 0 ? item.quantity : 30
   const mercHoje = item?.merchandiseValue !== undefined ? item.merchandiseValue : 42000.0

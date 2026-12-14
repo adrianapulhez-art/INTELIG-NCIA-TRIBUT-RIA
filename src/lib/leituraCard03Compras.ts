@@ -26,10 +26,13 @@ import type {
 
 /**
  * REFERÊNCIA de CBS para 2027 — usada APENAS quando não há sessão gravada nem override.
- * É o valor que reproduz os VB chancelados (44.206,15 e 45.757,94). Com 8,8% sairia
- * 44.068,56 e 45.619,67. Não é constante de regra: é o default da sessão para 2027.
+ * ATUALIZAÇÃO (09/12/2026, chancela Adri): Senado fixou a CBS de referência de 2027 em
+ * 10,5% (PRS 76/2026, LC 214 art. 349 §14) e a alíquota-PADRÃO — a que incide, já
+ * descontados os 0,1 p.p. que compensam o IBS de 0,1% — em 10,4%. Este default agora é
+ * a alíquota-padrão 10,4%. Com 9,14% sairia 44.206,15 e 45.757,94 (VB da chancela antiga).
+ * Não é constante de regra: é o default da sessão para 2027.
  */
-export const CBS_REFERENCIA_2027 = 9.14
+export const CBS_REFERENCIA_2027 = 10.4
 
 /** CBS estabelecida na Sessão SN (campo editável). undefined quando não configurada. */
 export function obterCbsSessaoSn(): number | undefined {
@@ -152,6 +155,8 @@ export function obterPerfilSessaoOuChancela(): PerfilSN {
  *    - Fornecedor LR: computeCellArt12Item (simples_hibrido × real) -> Card 03: 1.291,63 (CL 38.748,93)
  *    - Fornecedor SNP: computeCellArt12Item (simples_hibrido × simples) -> Card 03: 1.379,49 (CL 41.384,81)
  *    - Fornecedor SNH: computeCellArt12Item (simples_hibrido × simples_hibrido) -> Card 03: 1.400,00 (CL 42.000,00)
+ * (Valores do bloco 4 são do cano hist chancelado; com a CBS 10,4% de 09/12/2026 os testes
+ * vivos de integracao e ouro sao a referencia numérica em vigor.)
  */
 export function lerEspelhoComprasCard03(
   clienteRegime: ClienteRegimeKey,
@@ -159,8 +164,9 @@ export function lerEspelhoComprasCard03(
 ): EspelhoQuatroFornecedores {
   // CBS: fonte única = Sessão SN (campo editável). Só há dois fallbacks, nesta ordem:
   //   1) override explícito de quem chamou (testes/parametrização);
-  //   2) a referência 2027 da casa (9,14%), que é o DEFAULT da sessão quando não configurada.
-  // Em nenhum caso existe um 8,8% paralelo ao que a tela mostra.
+  //   2) a referência 2027 da casa (10,4%, alíquota-padrão PRS 76/2026), que é o DEFAULT
+  //      da sessão quando não configurada.
+  // Em nenhum caso existe uma CBS paralela ao que a tela mostra.
   const cbsEfetivaPct =
     input.cbsAliquotaPct ?? input.cbsRateOverride ?? obterCbsSessaoSn() ?? CBS_REFERENCIA_2027
   const rowBase2027 = CRONOGRAMA_ART12.find((r) => r.exercicio === 2027) || CRONOGRAMA_ART12[1]
@@ -168,10 +174,10 @@ export function lerEspelhoComprasCard03(
 
   // CBS DA SESSÃO SN — fonte da NOTA do fornecedor SIMPLES HÍBRIDO.
   // DIVERGÊNCIA REAL ENTRE AS DUAS CBS (comprovada nos prints da Adri, 31/10): a Sessão SN
-  // aplica a SUA própria alíquota (campo "CBS do ano", default 9,14%) em todas as suas células,
-  // inclusive na nota do fornecedor híbrido. O campo do topo da Compras
-  // ('it_reforma_cbs_aliquota_v1') NÃO chega lá. Por isso, com 11,24% no topo, o Card 03 mostra
-  // SNH × SNP = 1.526,08 (nota 45.782,32, construída a 9,14%) e não 1.554,73 (46.641,93).
+  // aplica a SUA própria alíquota (campo "CBS do ano", default 10,4% — PRS 76/2026) em todas
+  // as suas células, inclusive na nota do fornecedor híbrido. O campo do topo da Compras
+  // ('it_reforma_cbs_aliquota_v1') NÃO chega lá. Com outro percentual digitado no topo, o Card
+  // 03 mostra SNH × SNP construído com a CBS da Sessão, e não com a do topo.
   // As células de fornecedor SN HÍBRIDO seguem esta linha; as plenas e a de SN puro, a do topo.
   const cbsSessaoPct = obterCbsSessaoSn() ?? CBS_REFERENCIA_2027
   const rowSn2027 = aplicarOverrideCbsArt12(rowBase2027, cbsSessaoPct)

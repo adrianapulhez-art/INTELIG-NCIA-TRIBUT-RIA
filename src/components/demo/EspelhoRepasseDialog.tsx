@@ -279,7 +279,7 @@ export function EspelhoRepasseDialog({
   onChangeRepassePct,
   onAbrirCelula,
   celulasPorItem,
-  cbsAliquotaPct = 8.8,
+  cbsAliquotaPct,
   onAbrirMemoriaItem,
 }: {
   input: CmvArt12Input
@@ -296,7 +296,7 @@ export function EspelhoRepasseDialog({
   onAbrirCelula: (comprador: RegimeId, fornecedor: RegimeId, cell: CellResultArt) => void
   /** MEMÓRIA POR ITEM dentro do card de repasse (pedido da CEO, 27/09). */
   celulasPorItem?: { item: ItemIntegracaoArt12; cell: CellResultArt }[]
-  /** Alíquota editável de CBS para os motores 2027+ (default 8.8). */
+  /** Alíquota editável de CBS para os motores 2027+ (default: referência 2027 da casa — 10,4%). */
   cbsAliquotaPct?: number
   onAbrirMemoriaItem?: (item: ItemIntegracaoArt12, cell: CellResultArt) => void
 }) {

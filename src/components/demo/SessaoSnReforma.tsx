@@ -244,7 +244,7 @@ export function SessaoSnSection({
   row,
   exercicio,
   custoPlenoUnitario,
-  cbsAliquotaPct = 8.8,
+  cbsAliquotaPct,
   onAbrirMemoriaItem,
 }: {
   itensOrigem: ItemIntegracaoArt12[]
@@ -253,7 +253,7 @@ export function SessaoSnSection({
   exercicio: ExercicioKey
   /** Custo unitário da célula plena de referência (LP×LP chancelada) — régua da negociação. */
   custoPlenoUnitario: number
-  /** Alíquota editável de CBS para os motores 2027+ (default 8.8). */
+  /** Alíquota editável de CBS para os motores 2027+ (default: referência 2027 da casa — 10,4%). */
   cbsAliquotaPct?: number
   /** Abre a memória Art. 12 completa (dialog do módulo) para o híbrido. */
   onAbrirMemoriaItem?: (item: ItemIntegracaoArt12, cell: CellResultArt) => void
@@ -281,7 +281,7 @@ export function SessaoSnSection({
 
   // ALÍQUOTA DE CBS DO EXERCÍCIO (2027) — campo EDITÁVEL da Sessão SN.
   // Os CARDs 01/02/03 das DUAS calculadoras (Compras e Markup) consomem este percentual.
-  // Vazio => referência 2027 (9,14%, a que reproduz os VB chancelados).
+  // Vazio => referência 2027 (10,4%, alíquota-padrão fixada pelo Senado — PRS 76/2026, LC 214 art. 349 §14).
   const [cbsAliquotaInput, setCbsAliquotaInput] = useState<string>(
     configSalvaInicial?.cbsAliquotaPct !== undefined
       ? String(configSalvaInicial.cbsAliquotaPct).replace('.', ',')
@@ -1587,7 +1587,7 @@ export function SessaoSnSection({
                     </button>
                     <span className="text-[10px] font-mono text-slate-500">
                       {cbsAliquotaInput === ''
-                        ? 'usando a referência 2027'
+                        ? 'usando a referência 2027 (10,4% — Senado PRS 76/2026, LC 214 art. 349 §14)'
                         : `em vigor: ${formatNumberBR(cbsSessaoPct, 2)}%`}
                     </span>
                   </div>

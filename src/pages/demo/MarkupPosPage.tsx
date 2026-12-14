@@ -1616,6 +1616,12 @@ export function MarkupPosPage() {
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
                               BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×{' '}
                               {formatPercentBR(cbsRateEfetivo)}%
+                              <br />
+                              <span className="text-[10px] text-slate-500">
+                                CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
+                                referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025 art.
+                                349 §14)
+                              </span>
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
                               {formatBRL(itemMemoriaAtivo.cbsUnitario)}
@@ -1674,6 +1680,12 @@ export function MarkupPosPage() {
                               <br />
                               Fórmula: BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×
                               Alíquota CBS ({formatPercentBR(cbsRateEfetivo)})
+                              <br />
+                              <span className="text-[10px] text-slate-500">
+                                CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
+                                referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025 art.
+                                349 §14)
+                              </span>
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
                               {formatBRL(itemMemoriaAtivo.cbsUnitario)}
