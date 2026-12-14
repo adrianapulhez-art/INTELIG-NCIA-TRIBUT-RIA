@@ -15,6 +15,13 @@ import { PageHero } from '@/components/demo/PageHero'
 import { Badge } from '@/components/ui/badge'
 import { RegimeSideBySideDreTables } from '@/components/demo/RegimeSideBySideDreTables'
 import { computeDreComparativeForRegime } from '@/components/demo/DreRegimeComparativeSection'
+import { MoneyInput } from '@/components/demo/MoneyInput'
+import {
+  calcularPresuncaoDoisEstagios,
+  parseCampoDoisEstagios,
+  LIMITE_TRIMESTRAL_DEFAULT,
+  ACRESCIMO_DEFAULT,
+} from '@/lib/presuncaoDoisEstagios'
 
 export default function DrePresumidoPage() {
   const navigate = useNavigate()
@@ -62,6 +69,11 @@ export default function DrePresumidoPage() {
   } = useTaxContext()
 
   const { totalPurchasesQuantity } = useTaxContext()
+
+  // LC 224/2025 — presunção do IRPJ/CSLL em dois estágios
+  // Regra Adri: campos nascem VAZIOS/zerados — nada pré-preenchido; motor só roda com input.
+  const [limiteDoisEstagios, setLimiteDoisEstagios] = useState<number | undefined>(undefined)
+  const [acrescimoDoisEstagios, setAcrescimoDoisEstagios] = useState<number | undefined>(undefined)
 
   // Força o regime global da própria tela ao montar/trocar
   React.useEffect(() => {
@@ -274,18 +286,57 @@ export default function DrePresumidoPage() {
     Math.round((totalGrossProfit - totalAllOperatingExpenses + totalAllOperatingRevenues) * 100) /
     100
 
+  // LC 224/2025 — dois estágios: ativo SOMENTE quando limite e/ou acréscimo estão preenchidos.
+  // Campo vazio = default legal (limite R$ 1.250.000,00/tri · acréscimo 10%).
+  const parsedLimiteDoisEstagios = parseCampoDoisEstagios(limiteDoisEstagios)
+  const parsedAcrescimoDoisEstagios = parseCampoDoisEstagios(acrescimoDoisEstagios)
+  const doisEstagiosAtivo =
+    parsedLimiteDoisEstagios !== null || parsedAcrescimoDoisEstagios !== null
+  const limiteEfetivoDoisEstagios = parsedLimiteDoisEstagios ?? LIMITE_TRIMESTRAL_DEFAULT
+  const acrescimoEfetivoDoisEstagios = parsedAcrescimoDoisEstagios ?? ACRESCIMO_DEFAULT
+
+  // Motor puro de dois estágios (com campos vazios o resultado é idêntico ao de hoje)
+  const presuncaoDoisEstagiosResultado =
+    doisEstagiosAtivo && totalGross > 0
+      ? calcularPresuncaoDoisEstagios({
+          receitaBrutaTrimestral: totalGross,
+          limiteTrimestral: limiteEfetivoDoisEstagios,
+          acrescimoPercent: acrescimoEfetivoDoisEstagios,
+          presuncaoIrpjPercent: irpjPresumptionRate,
+          presuncaoCsllPercent: csllPresumptionRate,
+        })
+      : null
+
+  // Config repassada ao ramo presumido do motor comparativo
+  const presuncaoDoisEstagiosConfig = presuncaoDoisEstagiosResultado
+    ? {
+        limiteTrimestral: limiteEfetivoDoisEstagios,
+        acrescimoPercent: acrescimoEfetivoDoisEstagios,
+      }
+    : undefined
+
   // Base presumida IRPJ e CSLL (calculada sobre a Receita Bruta Total)
-  const totalIrpjBase = (totalGross * irpjPresumptionRate) / 100
-  const totalCsllBase = (totalGross * csllPresumptionRate) / 100
+  const totalIrpjBase = presuncaoDoisEstagiosResultado
+    ? presuncaoDoisEstagiosResultado.baseTotalIrpj
+    : (totalGross * irpjPresumptionRate) / 100
+  const totalCsllBase = presuncaoDoisEstagiosResultado
+    ? presuncaoDoisEstagiosResultado.baseTotalCsll
+    : (totalGross * csllPresumptionRate) / 100
 
   // IRPJ Total: 15% sobre a base presumida
-  const totalIrpj = (totalIrpjBase * irpjRate) / 100
+  const totalIrpj = presuncaoDoisEstagiosResultado
+    ? presuncaoDoisEstagiosResultado.irpjBasico
+    : (totalIrpjBase * irpjRate) / 100
   // Adicional IRPJ: 10% sobre o que exceder R$ 60.000 da base presumida
   const totalIrpjExcess = Math.max(0, totalIrpjBase - irpjAdditionalLimit)
-  const totalIrpjAdditional = (totalIrpjExcess * irpjAdditionalRate) / 100
+  const totalIrpjAdditional = presuncaoDoisEstagiosResultado
+    ? presuncaoDoisEstagiosResultado.irpjAdicional
+    : (totalIrpjExcess * irpjAdditionalRate) / 100
 
   // CSLL Total: 9% sobre a base presumida
-  const totalCsll = (totalCsllBase * csllRate) / 100
+  const totalCsll = presuncaoDoisEstagiosResultado
+    ? presuncaoDoisEstagiosResultado.csll
+    : (totalCsllBase * csllRate) / 100
 
   // Lucro Líquido Total
   const totalNetProfit = totalResultBeforeTax - totalIrpj - totalIrpjAdditional - totalCsll
@@ -311,6 +362,7 @@ export default function DrePresumidoPage() {
   const presumidoDreData = React.useMemo(() => {
     return computeDreComparativeForRegime({
       regimeKey: 'presumido',
+      presuncaoDoisEstagios: presuncaoDoisEstagiosConfig,
       markupProducts,
       purchasesItems,
       getPurchaseItemUnitNetCost,
@@ -333,6 +385,7 @@ export default function DrePresumidoPage() {
       regimeQuantity: qty,
     })
   }, [
+    presuncaoDoisEstagiosConfig,
     markupProducts,
     purchasesItems,
     getPurchaseItemUnitNetCost,
@@ -646,6 +699,111 @@ export default function DrePresumidoPage() {
             </div>
           </div>
 
+          {/* LC 224/2025 — Presunção em dois estágios (campos nascem vazios — regra Adri) */}
+          <div className="p-4 rounded-2xl bg-white border border-amber-200 space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-mono font-bold uppercase text-[#261502]">
+                LC 224/2025 — Presunção do IRPJ/CSLL em dois estágios (opcional)
+              </span>
+              <Badge
+                variant="outline"
+                className={`text-[10px] font-mono px-2 py-0.5 font-semibold ${
+                  doisEstagiosAtivo
+                    ? 'border-amber-400 text-[#3b2405] bg-amber-100'
+                    : 'border-slate-300 text-slate-500 bg-slate-50'
+                }`}
+              >
+                {doisEstagiosAtivo ? 'ATIVO' : 'INATIVO — presunção fixa 8% / 12%'}
+              </Badge>
+            </div>
+
+            {/* Nota legal */}
+            <p className="text-[11px] font-mono text-slate-600 leading-relaxed">
+              LC 224/2025, art. 1º, §4º, VII e §5º + IN RFB 2.306/2026 (arts. 14-15): acréscimo de
+              10% nos percentuais de presunção sobre a receita que exceder R$ 5.000.000,00/ano (R$
+              1.250.000,00/trimestre proporcional); IRPJ desde o 1º trim/2026, CSLL desde o 2º
+              trim/2026.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="limite-dois-estagios"
+                  className="text-xs font-bold text-slate-700 font-mono"
+                >
+                  Limite trimestral de receita bruta (R$)
+                </label>
+                <MoneyInput
+                  id="limite-dois-estagios"
+                  value={limiteDoisEstagios}
+                  onChange={(v) => setLimiteDoisEstagios(v)}
+                  prefix="R$"
+                  placeholder="vazio = 1.250.000,00 (legal)"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="acrescimo-dois-estagios"
+                  className="text-xs font-bold text-slate-700 font-mono"
+                >
+                  Acréscimo nos percentuais de presunção (%)
+                </label>
+                <MoneyInput
+                  id="acrescimo-dois-estagios"
+                  value={acrescimoDoisEstagios}
+                  onChange={(v) => setAcrescimoDoisEstagios(v)}
+                  suffix="%"
+                  placeholder="vazio = 10% (legal)"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <p className="text-[10px] font-mono text-slate-500">
+              Campos vazios = presunção fixa de hoje (IRPJ 8% · CSLL 12% sobre toda a receita).
+              Preencha para simular o acréscimo da LC 224/2025 sobre o excedente ao limite.
+            </p>
+
+            {/* Memória de cálculo — os dois estágios, linha a linha */}
+            {presuncaoDoisEstagiosResultado && (
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-mono font-bold uppercase text-[#261502]">
+                  Memória de cálculo — dois estágios (receita bruta {formatBRL(totalGross)})
+                </div>
+                <table className="w-full text-[11px] font-mono border-collapse">
+                  <tbody className="divide-y divide-slate-100">
+                    {presuncaoDoisEstagiosResultado.memoria.map((linha) => (
+                      <tr key={linha.ordem} className="align-top">
+                        <td className="py-1.5 px-2 text-slate-400 w-6 text-right">
+                          {linha.ordem}.
+                        </td>
+                        <td className="py-1.5 px-2 text-slate-700">
+                          <span className="font-semibold text-slate-900 block">
+                            {linha.descricao}
+                          </span>
+                          <span className="text-slate-500">{linha.formula}</span>
+                          <span className="block text-[10px] text-slate-400">
+                            {linha.fundamentacao}
+                          </span>
+                        </td>
+                        <td className="py-1.5 px-2 text-right font-bold text-slate-900 whitespace-nowrap">
+                          {linha.formatacao === 'percentual'
+                            ? `${formatNumberBR(linha.valor, 2)}%`
+                            : formatBRL(linha.valor)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {doisEstagiosAtivo && !presuncaoDoisEstagiosResultado && (
+              <p className="text-[11px] font-mono text-amber-700">
+                Informe a receita bruta (via Markup/Compras) para apurar os dois estágios.
+              </p>
+            )}
+          </div>
+
           {/* Faixa Informativa: Quantidade Vendida Automática (linkada diretamente ao Markup/Compras) */}
           <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -704,6 +862,16 @@ export default function DrePresumidoPage() {
               activityName={presumidoActivity.toUpperCase()}
               irpjPresumptionRate={irpjPresumptionRate}
               csllPresumptionRate={csllPresumptionRate}
+              irpjPresumptionLabel={
+                doisEstagiosAtivo
+                  ? `${formatNumberBR(irpjPresumptionRate)}% + ${formatNumberBR(acrescimoEfetivoDoisEstagios)}% no excedente (LC 224/2025)`
+                  : undefined
+              }
+              csllPresumptionLabel={
+                doisEstagiosAtivo
+                  ? `${formatNumberBR(csllPresumptionRate)}% + ${formatNumberBR(acrescimoEfetivoDoisEstagios)}% no excedente (LC 224/2025)`
+                  : undefined
+              }
             />
 
             {/* Botões de Exportação (PDF e Excel) */}
@@ -719,8 +887,18 @@ export default function DrePresumidoPage() {
                   metadata: [
                     { label: 'Atividade', value: presumidoActivity.toUpperCase() },
                     { label: 'Quantidade', value: `${qty} un.` },
-                    { label: 'Presunção IRPJ', value: `${formatNumberBR(irpjPresumptionRate)}%` },
-                    { label: 'Presunção CSLL', value: `${formatNumberBR(csllPresumptionRate)}%` },
+                    {
+                      label: 'Presunção IRPJ',
+                      value: doisEstagiosAtivo
+                        ? `${formatNumberBR(irpjPresumptionRate)}% + ${formatNumberBR(acrescimoEfetivoDoisEstagios)}% no excedente (LC 224/2025)`
+                        : `${formatNumberBR(irpjPresumptionRate)}%`,
+                    },
+                    {
+                      label: 'Presunção CSLL',
+                      value: doisEstagiosAtivo
+                        ? `${formatNumberBR(csllPresumptionRate)}% + ${formatNumberBR(acrescimoEfetivoDoisEstagios)}% no excedente (LC 224/2025)`
+                        : `${formatNumberBR(csllPresumptionRate)}%`,
+                    },
                     ...(stSubsystem.enabled
                       ? [{ label: 'Substituição Tributária', value: 'ATIVO' }]
                       : []),

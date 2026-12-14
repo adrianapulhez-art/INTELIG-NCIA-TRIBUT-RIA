@@ -12,6 +12,10 @@ export interface RegimeSideBySideDreTablesProps {
   regimeKey: 'presumido' | 'real' | 'simples'
   data: RegimeDreComparativeData
   activityName?: string
+  /** Rótulo opcional da presunção do IRPJ (ex.: dois estágios da LC 224/2025) */
+  irpjPresumptionLabel?: string
+  /** Rótulo opcional da presunção da CSLL (ex.: dois estágios da LC 224/2025) */
+  csllPresumptionLabel?: string
   pgdasDescription?: string
   irpjPresumptionRate?: number
   csllPresumptionRate?: number
@@ -31,6 +35,8 @@ interface SingleDreTableProps {
   regimeKey: 'presumido' | 'real' | 'simples'
   irpjPresumptionRate?: number
   csllPresumptionRate?: number
+  irpjPresumptionLabel?: string
+  csllPresumptionLabel?: string
   headerBadgeColor: 'blue' | 'emerald'
 }
 
@@ -41,6 +47,8 @@ const SingleDreTable: React.FC<SingleDreTableProps> = ({
   regimeKey,
   irpjPresumptionRate,
   csllPresumptionRate,
+  irpjPresumptionLabel,
+  csllPresumptionLabel,
   headerBadgeColor,
 }) => {
   const { unit, consolidated, hasValidData, invalidReason } = colData
@@ -250,7 +258,9 @@ const SingleDreTable: React.FC<SingleDreTableProps> = ({
                       <td className="py-1.5 px-3 text-left">
                         (−) IRPJ{' '}
                         {regimeKey === 'presumido'
-                          ? `(base ${irpjPresumptionRate || 8}%)`
+                          ? irpjPresumptionLabel
+                            ? `(base ${irpjPresumptionLabel})`
+                            : `(base ${irpjPresumptionRate || 8}%)`
                           : '(LALUR)'}
                       </td>
                       <td className="py-1.5 px-2.5 text-right text-rose-700">
@@ -264,7 +274,9 @@ const SingleDreTable: React.FC<SingleDreTableProps> = ({
                       <td className="py-1.5 px-3 text-left">
                         (−) CSLL{' '}
                         {regimeKey === 'presumido'
-                          ? `(base ${csllPresumptionRate || 12}%)`
+                          ? csllPresumptionLabel
+                            ? `(base ${csllPresumptionLabel})`
+                            : `(base ${csllPresumptionRate || 12}%)`
                           : '(LALUR)'}
                       </td>
                       <td className="py-1.5 px-2.5 text-right text-rose-700">
@@ -341,6 +353,8 @@ export const RegimeSideBySideDreTables: React.FC<RegimeSideBySideDreTablesProps>
   pgdasDescription,
   irpjPresumptionRate,
   csllPresumptionRate,
+  irpjPresumptionLabel,
+  csllPresumptionLabel,
 }) => {
   const { quantity, costMargin, liquid, regimeName } = data
 
@@ -404,6 +418,8 @@ export const RegimeSideBySideDreTables: React.FC<RegimeSideBySideDreTablesProps>
           regimeKey={regimeKey}
           irpjPresumptionRate={irpjPresumptionRate}
           csllPresumptionRate={csllPresumptionRate}
+          irpjPresumptionLabel={irpjPresumptionLabel}
+          csllPresumptionLabel={csllPresumptionLabel}
           headerBadgeColor="blue"
         />
 
@@ -416,6 +432,8 @@ export const RegimeSideBySideDreTables: React.FC<RegimeSideBySideDreTablesProps>
           regimeKey={regimeKey}
           irpjPresumptionRate={irpjPresumptionRate}
           csllPresumptionRate={csllPresumptionRate}
+          irpjPresumptionLabel={irpjPresumptionLabel}
+          csllPresumptionLabel={csllPresumptionLabel}
           headerBadgeColor="emerald"
         />
       </div>
