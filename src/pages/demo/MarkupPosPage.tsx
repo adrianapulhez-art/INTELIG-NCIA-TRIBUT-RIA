@@ -54,7 +54,10 @@ import { getNamespacedKey } from '@/lib/scenarioStorage'
 /** Constantes de referência chanceladas pela Adri (proteção de ouro) */
 export const REFERENCIAS_MARKUP_POS = {
   ICMS_PADRAO_PCT: 18.0, // Fator 0,8200
-  CBS_PADRAO_PCT: 26.5, // 26,50% por fora
+  // CBS 2027 fixada pelo Senado (PRS 76/2026, de 09/12/2026 — LC 214 art. 349 §14):
+  // referência 10,5% · alíquota-PADRÃO 10,4% (redução de 0,1 p.p. que compensa o IBS 0,1% em 2027-2028)
+  CBS_REFERENCIA_PCT: 10.5, // alíquota de referência fixada (PRS 76/2026)
+  CBS_PADRAO_PCT: 10.4, // alíquota-PADRÃO aplicável em 2027 (por fora)
   IBS_PADRAO_PCT: 0.1, // 0,10% por fora (alíquota-teste LC 214 art. 346)
   MARGEM_PADRAO_PCT: 51.9, // 51,90% chancelada pré-reforma
   QUANTIDADE_PADRAO: 24, // 24 un. caso canônico
@@ -762,12 +765,12 @@ export function MarkupPosPage() {
                     <span className="font-mono">3,38% (ICMS + Federais)</span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
-                    LC 214/2025 art. 41: CBS (26,50%) e IBS (0,10%) recolhidos pelo regime regular
-                    por fora sobre a base limpa de ICMS.
+                    LC 214/2025 art. 41: CBS (10,40% fixada — PRS 76/2026) e IBS (0,10%) recolhidos
+                    pelo regime regular por fora sobre a base limpa de ICMS.
                   </p>
                   <div className="pt-2 border-t border-emerald-200 text-[10px] text-slate-500 font-mono space-y-0.5">
                     <div>DAS Híbrido: 3,38% (Fator 0,430739 chancelado)</div>
-                    <div>CBS por fora: 26,50% s/ base sem ICMS</div>
+                    <div>CBS por fora: 10,40% fixada — PRS 76/2026 s/ base sem ICMS</div>
                     <div>IBS por fora: 0,10% s/ base sem ICMS</div>
                   </div>
                 </div>
@@ -815,8 +818,8 @@ export function MarkupPosPage() {
                       <label className="text-xs font-bold text-slate-800">
                         CBS 2027 (Por Fora):
                       </label>
-                      <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5">
-                        Estimativa Senado
+                      <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded px-1.5 py-0.5">
+                        Fixada pelo Senado
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -825,19 +828,21 @@ export function MarkupPosPage() {
                           value={cbsRateInput}
                           onChange={(val) => setCbsRateInput(val)}
                           decimals={2}
-                          placeholder="26,50"
+                          placeholder="10,40"
                           className="h-9 text-xs font-mono font-bold field-input-brown text-[#261502]"
                           suffix="%"
                         />
                       </div>
                       <div className="sm:col-span-5 text-right sm:text-left">
                         <span className="text-xs font-mono text-slate-500 font-semibold block">
-                          Ref. {formatPercentBR(REFERENCIAS_MARKUP_POS.CBS_PADRAO_PCT)}
+                          Ref. {formatPercentBR(REFERENCIAS_MARKUP_POS.CBS_REFERENCIA_PCT)} · Padrão{' '}
+                          {formatPercentBR(REFERENCIAS_MARKUP_POS.CBS_PADRAO_PCT)}
                         </span>
                       </div>
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono block leading-tight">
-                      Incidência por fora (LC 214 art. 12 §2º I). Vazio usa a referência 26,50%.
+                      Incidência por fora (LC 214 art. 12 §2º I). Vazio usa a alíquota fixada 10,40%
+                      (PRS 76/2026 — art. 349, §14, LC 214/2025).
                     </span>
                   </div>
 
@@ -880,8 +885,10 @@ export function MarkupPosPage() {
                 <span>Sinalização Legal Permanente (LC 214/2025):</span>
               </div>
               <p className="text-[10px] text-slate-700 leading-relaxed font-mono">
-                Estimativa — alíquota da CBS pendente de fixação pelo Senado Federal. PIS e COFINS
-                100% extintos em 2027 (art. 334, II). IBS com alíquota-teste de 0,10% por fora (art.
+                Alíquota da CBS fixada pelo Senado Federal (PRS 76/2026, de 09/12/2026): referência
+                10,5% em 2027 — alíquota-padrão 10,4% (redução de 0,1 p.p. que compensa o IBS de
+                0,1% em 2027-2028), nos termos do art. 349, §14, da LC 214/2025. PIS e COFINS 100%
+                extintos em 2027 (art. 334, II). IBS com alíquota-teste de 0,10% por fora (art.
                 346).
               </p>
             </div>
@@ -1852,7 +1859,9 @@ export function MarkupPosPage() {
                     Fundamentação Legal: LC 214/2025 art. 12 §2º V (ICMS fora da base do IBS/CBS em
                     2026–2032); art. 12 §2º I (CBS e IBS por fora da própria base); Sefaz-SP
                     Respostas a Consultas 32303/2025 e 32931/2026 (IBS e CBS compõem a base de
-                    cálculo do ICMS); LC 123/2006 art. 18 (Simples Nacional unificado).
+                    cálculo do ICMS); LC 123/2006 art. 18 (Simples Nacional unificado). CBS 2027
+                    fixada pelo Senado — PRS 76/2026 (art. 349, §14, LC 214/2025): referência 10,5%,
+                    alíquota-padrão 10,4%.
                   </p>
                 </div>
               </div>

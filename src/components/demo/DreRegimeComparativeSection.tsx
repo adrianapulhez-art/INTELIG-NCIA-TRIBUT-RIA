@@ -19,7 +19,8 @@
  */
 
 import { calcularPresuncaoDoisEstagios } from '@/lib/presuncaoDoisEstagios'
-import type { MarkupProductItem, PurchaseItem } from '@/contexts/TaxContext'
+import type { DesiredLiquidRevenueByRegime } from '@/contexts/TaxContext'
+import type { MarkupProductItem, PurchaseItem, TaxRegime } from '@/contexts/TaxContext'
 
 export type DreComparativeRegimeKey = 'presumido' | 'real' | 'simples'
 
@@ -73,7 +74,8 @@ export interface DreRegimeComparativeProps {
   markupProducts: MarkupProductItem[]
   purchasesItems?: PurchaseItem[]
   icmsRate?: number
-  customTaxesMarkup?: { percent: number }[]
+  /** Impostos manuais do contador — CustomTaxItem (campo `rate` em %); a UI nunca o popula como `{ percent }` */
+  customTaxesMarkup?: { percent?: number; rate?: number }[]
   dvRate?: number
   simplesEffectiveRate?: number
   calculatedPurchases?: {
@@ -94,9 +96,13 @@ export interface DreRegimeComparativeProps {
   realIssRate?: number
   realAdditions?: number
   realExclusions?: number
+  /** Custo líquido unitário de um item do Card 03 Compras (usado como fallback de custo por item) */
+  getPurchaseItemUnitNetCost?: (item: PurchaseItem, targetRegime?: TaxRegime) => number
   regimeQuantity?: number
   /** LC 224/2025 — só aplicado no ramo do Lucro Presumido quando ao menos um campo veio preenchido */
   presuncaoDoisEstagios?: PresuncaoDoisEstagiosComparativo
+  /** Receita líquida desejada por regime (alimenta o fallback da Markup modo líquido) */
+  desiredLiquidRevenueByRegime?: DesiredLiquidRevenueByRegime
 }
 
 const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100
@@ -180,7 +186,10 @@ export function computeDreComparativeForRegime(
   const presIrpjPct = isServico ? 32 : 8
   const presCsllPct = isServico ? 32 : 12
 
-  const customFactor = customTaxes.reduce((acc, t) => acc * (1 - (t?.percent ?? 0) / 100), 1)
+  const customFactor = customTaxes.reduce(
+    (acc, t) => acc * (1 - (t?.rate ?? t?.percent ?? 0) / 100),
+    1,
+  )
 
   // Custo efetivo do Card 03 Compras — só usado como fallback quando o produto não tem custo próprio
   const custoEfetivoGlobal =
