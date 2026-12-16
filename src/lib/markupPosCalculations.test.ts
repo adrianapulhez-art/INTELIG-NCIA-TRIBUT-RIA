@@ -121,26 +121,26 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
 
       // CAMADA 1 · Fator tributário = (1 + 0,104 + 0,001) / (1 − 0,18) = 1,3475609756...
       expect(res.fatorTributarioEfetivo).toBeCloseTo(1.34756098, 8)
-      // CAMADA 2 · Divisor = 1 − (0 + 51,9%) × Fator = 1 − 0,69938415... = 0,30061584...
+      // CAMADA 2 · Divisor = 1 − (0 + 51,9%) × Fator = 1 − 0,69938415... = 0,30061585...
       expect(res.divisorPrincipal).toBeCloseTo(0.30061585, 8)
       expect(res.divisorSemIcms).toBe(res.divisorPrincipal)
 
-      // BC IBS/CBS (base limpa) = 1116.63 / 0,30061584... = 3.714,57
-      expect(res.baseCalculoIbsCbs).toBe(3714.57)
-      // CBS 10,4% por fora = 386,32
-      expect(res.cbsUnitario).toBe(386.32)
+      // BC IBS/CBS (base limpa) = 1116.63 / 0,30061585... = 3.714,47
+      expect(res.baseCalculoIbsCbs).toBe(3714.47)
+      // CBS 10,4% por fora = 386,30
+      expect(res.cbsUnitario).toBe(386.3)
       // IBS 0,1% por fora = 3,71
       expect(res.ibsUnitario).toBe(3.71)
-      // Valor sem ICMS = 3.714,57 + 386,32 + 3,71 = 4.104,60
-      expect(res.valorSemIcms).toBe(4104.6)
-      // Preço final = Base limpa exata × Fator = 5.004,57
-      expect(res.precoVendaUnitario).toBe(5004.57)
-      expect(res.totalNotaUnitario).toBe(5004.57)
-      // ICMS por último com base incluindo CBS/IBS: 5.004,57 × 18% = 900,82
-      expect(res.icmsUnitario).toBe(roundHalfUp(5004.57 * 0.18, 2))
+      // Valor sem ICMS = 3.714,47 + 386,30 + 3,71 = 4.104,48
+      expect(res.valorSemIcms).toBe(4104.48)
+      // Preço final = Base limpa exata × Fator = 5.005,48
+      expect(res.precoVendaUnitario).toBe(5005.48)
+      expect(res.totalNotaUnitario).toBe(5005.48)
+      // ICMS por último com base incluindo CBS/IBS: 5.005,48 × 18% = 900,99
+      expect(res.icmsUnitario).toBe(roundHalfUp(5005.48 * 0.18, 2))
 
-      // Lucro realizado = 5.004,57 − 1.116,63 − 900,82 − 0 − 386,32 − 3,71 = 2.597,09
-      expect(res.lucroUnitarioRealizado).toBe(2597.09)
+      // Lucro realizado = 5.005,48 − 1.116,63 − 900,99 − 0 − 386,30 − 3,71 = 2.597,85
+      expect(res.lucroUnitarioRealizado).toBe(2597.85)
     })
 
     it('Cliente SNP: segue sistemática do Simples Nacional Puro — DAS por dentro, NUNCA ICMS 18%', () => {
@@ -252,14 +252,14 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       // Divisor da Camada 2 = 1 − (0,425 × 1,3475609756...) = 0,4272865853...
       expect(res.divisorPrincipal).toBeCloseTo(0.42728659, 8)
 
-      // Base limpa = 1.116,09 / 0,4272865853... = 2.612,06
-      expect(res.baseCalculoIbsCbs).toBe(2612.06)
+      // Base limpa = 1.116,09 / 0,4272865853... = 2.612,04
+      expect(res.baseCalculoIbsCbs).toBe(2612.04)
       // CBS 10,4% por fora = 271,65
       expect(res.cbsUnitario).toBe(271.65)
       // IBS 0,1% por fora = 2,61
       expect(res.ibsUnitario).toBe(2.61)
-      // Valor sem ICMS = 2.612,06 + 271,65 + 2,61 = 2.886,32
-      expect(res.valorSemIcms).toBe(2886.32)
+      // Valor sem ICMS = 2.612,04 + 271,65 + 2,61 = 2.886,30
+      expect(res.valorSemIcms).toBe(2886.3)
       // Preço final = R$ 3.519,88 — ouro chancelado pela Adri
       expect(res.precoVendaUnitario).toBe(3519.88)
       expect(res.totalNotaUnitario).toBe(3519.88)
@@ -267,8 +267,8 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(res.icmsUnitario).toBe(633.58)
       // DV = 3.519,88 × 7,5% = 263,99
       expect(res.dvUnitarioTotal).toBe(263.99)
-      // Lucro realizado = 3.519,88 − 1.116,09 − 633,58 − 263,99 − 271,65 − 2,61 = 2.231,96
-      expect(res.lucroUnitarioRealizado).toBe(2231.96)
+      // Lucro realizado = 3.519,88 − 1.116,09 − 633,58 − 263,99 − 271,65 − 2,61 = 1.231,96
+      expect(res.lucroUnitarioRealizado).toBe(1231.96)
     })
   })
 
