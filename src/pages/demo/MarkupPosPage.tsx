@@ -436,6 +436,14 @@ export function MarkupPosPage() {
 
   const clienteMetaAtiva = CLIENTES_REGIME_META[clienteRegime]
 
+  // Alíquota DAS efetiva do ramo SN (chancela Adri): fração do anexo informada na nota
+  // (LC 123/2006 art. 23 §1º/§2º c/c LC 214/2025 art. 47 §9º II) — NUNCA ICMS 18% cheia.
+  const fatiasDasSnpColuna = simulacaoQuatroColunas.find((c) => c.key === 'snp')?.fatiasDas
+  const fatiasDasSnhColuna = simulacaoQuatroColunas.find((c) => c.key === 'snh')?.fatiasDas
+  const aliquotaDasSnpPct = fatiasDasSnpColuna?.aliquotaTotalPct ?? 4
+  const aliquotaDasHibridoPct = fatiasDasSnhColuna?.aliquotaTotalPct ?? 3.38
+  const fatorDasHibridoLive = Math.max(0.0001, 1 - aliquotaDasHibridoPct / 100)
+
   return (
     <DemoLayout currentTab="markup-pos">
       <div className="space-y-6">
@@ -741,18 +749,32 @@ export function MarkupPosPage() {
               {clienteRegime === 'snp' && (
                 <div className="space-y-2 rounded-xl bg-orange-50/60 border border-orange-200 p-3">
                   <div className="flex items-center justify-between text-xs font-bold text-orange-900">
-                    <span>DAS Simples Nacional Puro:</span>
-                    <span className="font-mono">4,00% (Anexo I)</span>
+                    <span>DAS Simples Nacional Puro (alíquota efetiva):</span>
+                    <span className="font-mono">{formatPercentBR(aliquotaDasSnpPct)}</span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
-                    Conforme LC 123/2006 art. 18: recolhimento 100% unificado no DAS por dentro.
+                    Conforme LC 123/2006 art. 18 c/c art. 23 §1º/§2º e LC 214/2025 art. 47 §9º II:
+                    recolhimento 100% unificado no DAS por dentro, com a alíquota efetiva do anexo
+                    (fração informada na nota).{' '}
                     <strong> NUNCA ICMS com alíquota cheia (18%)</strong> nem CBS/IBS por fora.
                   </p>
                   <div className="pt-2 border-t border-orange-200 text-[10px] text-slate-500 font-mono space-y-0.5">
-                    <div>Fatia ICMS no DAS: 34,00% (R$ 44,03)</div>
-                    <div>Fatia CBS no DAS: 15,33% (R$ 19,85)</div>
-                    <div>Fatia IBS no DAS: 0,17% (R$ 0,22)</div>
-                    <div>Fatia Federais: 50,50% (R$ 65,40)</div>
+                    <div>
+                      Fatia ICMS no DAS: {formatPercentBR(fatiasDasSnpColuna?.icmsPct ?? 34, 1)} (
+                      {formatBRL(fatiasDasSnpColuna?.icmsValor ?? 0)})
+                    </div>
+                    <div>
+                      Fatia CBS no DAS: {formatPercentBR(fatiasDasSnpColuna?.cbsPct ?? 15.33, 2)} (
+                      {formatBRL(fatiasDasSnpColuna?.cbsValor ?? 0)})
+                    </div>
+                    <div>
+                      Fatia IBS no DAS: {formatPercentBR(fatiasDasSnpColuna?.ibsPct ?? 0.17, 2)} (
+                      {formatBRL(fatiasDasSnpColuna?.ibsValor ?? 0)})
+                    </div>
+                    <div>
+                      Fatia Federais: {formatPercentBR(fatiasDasSnpColuna?.federaisPct ?? 50.5, 2)}{' '}
+                      ({formatBRL(fatiasDasSnpColuna?.federaisValor ?? 0)})
+                    </div>
                   </div>
                 </div>
               )}
@@ -761,15 +783,20 @@ export function MarkupPosPage() {
               {clienteRegime === 'snh' && (
                 <div className="space-y-2 rounded-xl bg-emerald-50/60 border border-emerald-200 p-3">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-950">
-                    <span>DAS Híbrido por Dentro:</span>
-                    <span className="font-mono">3,38% (ICMS + Federais)</span>
+                    <span>DAS Híbrido por Dentro (alíquota efetiva):</span>
+                    <span className="font-mono">
+                      {formatPercentBR(aliquotaDasHibridoPct)} (ICMS + Federais)
+                    </span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
                     LC 214/2025 art. 41: o IBS e a CBS incidem sobre a base limpa de ICMS,
                     recolhidos pelo regime regular (CBS 10,40% fixada — PRS 76/2026; IBS 0,10%).
                   </p>
                   <div className="pt-2 border-t border-emerald-200 text-[10px] text-slate-500 font-mono space-y-0.5">
-                    <div>DAS Híbrido: 3,38% (Fator 0,430739 chancelado)</div>
+                    <div>
+                      DAS Híbrido: {formatPercentBR(aliquotaDasHibridoPct)} (Fator{' '}
+                      {fatorDasHibridoLive.toFixed(6)} — fração do anexo informada na nota)
+                    </div>
                     <div>CBS por fora: 10,40% fixada — PRS 76/2026 s/ base sem ICMS</div>
                     <div>IBS por fora: 0,10% s/ base sem ICMS</div>
                   </div>
@@ -1281,8 +1308,9 @@ export function MarkupPosPage() {
                 4. Cliente Simples Híbrido (SNH)
               </span>
               <p className="text-[11px] leading-relaxed">
-                LC 214/2025 art. 41: opt-in CBS/IBS no regime regular. DAS híbrido por dentro (3,38%
-                = ICMS + federais); o IBS e a CBS incidem sobre a base limpa de ICMS, por fora.
+                LC 214/2025 art. 41: opt-in CBS/IBS no regime regular. DAS híbrido por dentro
+                (fração ICMS + federais da alíquota efetiva do anexo); o IBS e a CBS incidem sobre a
+                base limpa de ICMS, por fora.
               </p>
             </div>
           </div>
