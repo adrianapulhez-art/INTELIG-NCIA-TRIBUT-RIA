@@ -765,8 +765,8 @@ export function MarkupPosPage() {
                     <span className="font-mono">3,38% (ICMS + Federais)</span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
-                    LC 214/2025 art. 41: CBS (10,40% fixada — PRS 76/2026) e IBS (0,10%) recolhidos
-                    pelo regime regular por fora sobre a base limpa de ICMS.
+                    LC 214/2025 art. 41: o IBS e a CBS incidem sobre a base limpa de ICMS,
+                    recolhidos pelo regime regular (CBS 10,40% fixada — PRS 76/2026; IBS 0,10%).
                   </p>
                   <div className="pt-2 border-t border-emerald-200 text-[10px] text-slate-500 font-mono space-y-0.5">
                     <div>DAS Híbrido: 3,38% (Fator 0,430739 chancelado)</div>
@@ -1078,6 +1078,8 @@ export function MarkupPosPage() {
                               </div>
                             </div>
                             <span className="text-[9px] text-slate-400 font-mono block leading-tight">
+                              Margem de contribuição desejada sobre o preço final — é o que sobra da
+                              venda depois de cobrir mercadoria, tributos e despesas variáveis.
                               Régua de referência {formatPercentBR(margemReferencia)}. Vazio mantém
                               a referência sem zerar.
                             </span>
@@ -1248,8 +1250,9 @@ export function MarkupPosPage() {
                 1. Cliente Lucro Presumido (LP)
               </span>
               <p className="text-[11px] leading-relaxed">
-                LC 214/2025, art. 12 §2º V: ICMS fora da base IBS/CBS. CBS e IBS por fora. ICMS
-                desembaraçado por último com base incluindo CBS/IBS (Sefaz-SP RC 32303/2025).
+                LC 214/2025, art. 12 §2º V: o IBS e a CBS incidem sobre a base limpa. ICMS fora da
+                base; CBS e IBS por fora. ICMS desembaraçado por último com base incluindo CBS/IBS
+                (Sefaz-SP RC 32303/2025).
               </p>
             </div>
 
@@ -1279,7 +1282,7 @@ export function MarkupPosPage() {
               </span>
               <p className="text-[11px] leading-relaxed">
                 LC 214/2025 art. 41: opt-in CBS/IBS no regime regular. DAS híbrido por dentro (3,38%
-                = ICMS + federais), CBS e IBS por fora sobre base limpa de ICMS.
+                = ICMS + federais); o IBS e a CBS incidem sobre a base limpa de ICMS, por fora.
               </p>
             </div>
           </div>
@@ -1606,8 +1609,9 @@ export function MarkupPosPage() {
                               Base de Cálculo CBS / IBS (Sem ICMS)
                             </td>
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 214/2025, art. 12, §2º, V:</strong> Preço P − ICMS do DAS ={' '}
-                              {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} −{' '}
+                              <strong>LC 214/2025, art. 12, §2º, V:</strong> o IBS e a CBS incidem
+                              sobre a base limpa (fora ficam o ICMS e os próprios IBS/CBS). Preço P
+                              − ICMS do DAS = {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} −{' '}
                               {formatBRL(itemMemoriaAtivo.fatiasDas?.icmsValor ?? 0)}
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
@@ -1665,8 +1669,9 @@ export function MarkupPosPage() {
                                 Régua do preço final (chancela Adri) — LC 214/2025, art. 12, §2º, I
                                 e V:
                               </strong>{' '}
-                              DV e Margem incidem sobre o PREÇO FINAL (faturamento bruto da nota),
-                              em duas camadas.
+                              DV e a margem de contribuição desejada incidem sobre o PREÇO FINAL
+                              (faturamento bruto da nota) — a margem desejada é o que sobra da venda
+                              depois de cobrir mercadoria, tributos e despesas variáveis.
                               <br />
                               Camada 1 — Fator = (1 + CBS + IBS) ÷ (1 − ICMS) ={' '}
                               {(1 + (cbsRateEfetivo + ibsRateEfetivo) / 100).toFixed(6)} ÷{' '}
@@ -1681,6 +1686,11 @@ export function MarkupPosPage() {
                               <br />
                               Fórmula: Base limpa = {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
                               {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}
+                              <br />
+                              <span className="text-[10px] text-slate-500">
+                                Sobre essa base limpa que o IBS e a CBS incidem — ICMS e os próprios
+                                IBS/CBS ficam fora dela (LC 214/2025, art. 12, §2º, I e V).
+                              </span>
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
                               {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
@@ -1735,7 +1745,8 @@ export function MarkupPosPage() {
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
                               <strong>RC Sefaz-SP 32303/2025 e 32931/2026:</strong> IBS/CBS compõem
                               o valor da operação para fins de ICMS (LC 214/2025, art. 12, §2º, V —
-                              ICMS fora da base IBS/CBS).
+                              ICMS fora da base IBS/CBS). O subtotal (base limpa + IBS + CBS)
+                              equivale a 82% do preço final — LC 87/1996, art. 13, §1º, I.
                               <br />
                               Fórmula: Base limpa ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)})
                               + CBS ({formatBRL(itemMemoriaAtivo.cbsUnitario)}) + IBS (
@@ -1753,7 +1764,9 @@ export function MarkupPosPage() {
                             </td>
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
                               <strong>Sefaz-SP RC 32303/2025 e RC 32931/2026:</strong> ICMS
-                              calculado por último, por dentro, com gross-up (Camada 1 do Fator).
+                              calculado por último, por dentro, com gross-up (Camada 1 do Fator). O
+                              subtotal (base limpa + IBS + CBS) equivale a 82% do preço final — LC
+                              87/1996, art. 13, §1º, I, complementando a RC Sefaz-SP 32931/2026.
                               <br />
                               PV final = Base limpa × Fator ={' '}
                               {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)} ×{' '}
@@ -1852,6 +1865,89 @@ export function MarkupPosPage() {
                         <td className="py-2 px-3 text-right font-mono font-black text-emerald-700">
                           {formatBRL(itemMemoriaAtivo.lucroUnitarioRealizado)} (
                           {formatPercentBR(itemMemoriaAtivo.margemEfetivaPct)})
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* FECHAMENTO DA MEMÓRIA — etapas chanceladas: custo → base limpa → preço final */}
+                <div className="rounded-xl border border-[#b87c14]/50 bg-[#fff9eb]/60 p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#261502]">
+                    <Layers className="w-3.5 h-3.5 text-[#b87c14]" />
+                    <span>Fechamento da Memória — Custo → Base Limpa → Preço Final</span>
+                  </div>
+                  <table className="w-full border-collapse text-left text-[11px]">
+                    <thead className="bg-[#261502] text-amber-200 text-[10px] uppercase tracking-wider">
+                      <tr>
+                        <th className="py-1.5 px-2.5">Etapa</th>
+                        <th className="py-1.5 px-2.5">Como se chega lá</th>
+                        <th className="py-1.5 px-2.5 text-right">Valor</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 text-slate-800">
+                      <tr>
+                        <td className="py-1.5 px-2.5 font-semibold">1. Custo</td>
+                        <td className="py-1.5 px-2.5 text-slate-600">
+                          Custo de aquisição lido do Card 03 da Calculadora de Compras
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right font-mono font-bold">
+                          {formatBRL(itemMemoriaAtivo.custoUnitario)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-1.5 px-2.5 font-semibold">2. Base limpa</td>
+                        <td className="py-1.5 px-2.5 text-slate-600">
+                          {itemMemoriaAtivo.clienteRegime === 'snp' ? (
+                            <>
+                              Não se aplica — no SN puro não há CBS/IBS por fora: recolhimento
+                              unificado no DAS (LC 123/2006, art. 18).
+                            </>
+                          ) : itemMemoriaAtivo.clienteRegime === 'snh' ? (
+                            <>
+                              BC do IBS/CBS = Preço − ICMS do DAS; o IBS e a CBS incidem sobre a
+                              base limpa (LC 214/2025, art. 12, §2º, V).
+                            </>
+                          ) : (
+                            <>
+                              Base limpa = Custo ÷ Divisor em duas camadas; o IBS e a CBS incidem
+                              sobre a base limpa — ICMS e os próprios IBS/CBS ficam fora dessa base
+                              (LC 214/2025, art. 12, §2º, I e V).
+                            </>
+                          )}
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right font-mono font-bold">
+                          {itemMemoriaAtivo.clienteRegime === 'snp'
+                            ? '—'
+                            : formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-1.5 px-2.5 font-semibold">3. Preço final</td>
+                        <td className="py-1.5 px-2.5 text-slate-600">
+                          {itemMemoriaAtivo.clienteRegime === 'lp' ||
+                          itemMemoriaAtivo.clienteRegime === 'lr' ? (
+                            <>
+                              Preço final = Base limpa × Fator (gross-up do ICMS por dentro — LC
+                              87/1996, art. 13, §1º, I).
+                            </>
+                          ) : (
+                            <>Preço final = Custo ÷ Divisor (DAS por dentro).</>
+                          )}
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
+                          {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
+                        </td>
+                      </tr>
+                      <tr className="bg-amber-50/60">
+                        <td className="py-1.5 px-2.5 font-semibold">= Nota Fiscal</td>
+                        <td className="py-1.5 px-2.5 text-slate-600">
+                          {itemMemoriaAtivo.clienteRegime === 'snp'
+                            ? 'Total cobrado do adquirente (DAS unificado por dentro).'
+                            : 'Total cobrado com CBS e IBS por fora destacados na nota.'}
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
+                          {formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
                         </td>
                       </tr>
                     </tbody>
