@@ -2006,14 +2006,14 @@ export function SessaoSnSection({
                                 cor="orange"
                                 linhas={[
                                   {
-                                    label: `(+) Crédito CBS do DAS (${fmtSN(itemAtivo.puro.r.cbsPct, 4)}%)`,
-                                    formula: `${fmtSN(itemAtivo.puro.r.cbsDAS6, 6)} [LC 214/2025, art. 41; LC 123/2006, art. 23, §1º]`,
+                                    label: `(+) Crédito CBS do DAS (${fmtSN(itemAtivo.puro.r.cbsPct, 4)}% · origem: ${itemAtivo.puro.r.origemRotulo})`,
+                                    formula: `${fmtSN(itemAtivo.puro.r.cbsDAS6, 6)} [LC 214/2025, art. 41; LC 123/2006, art. 23, §1º; base viva do Card 03]`,
                                     value: itemAtivo.puro.r.cbsDAS,
                                     value6: itemAtivo.puro.r.cbsDAS6,
                                   },
                                   {
-                                    label: `(+) Crédito IBS do DAS (${fmtSN(itemAtivo.puro.r.ibsPct, 4)}%)`,
-                                    formula: `${fmtSN(itemAtivo.puro.r.ibsDAS6, 6)} [LC 214/2025, art. 41; LC 123/2006, art. 23, §1º]`,
+                                    label: `(+) Crédito IBS do DAS (${fmtSN(itemAtivo.puro.r.ibsPct, 4)}% · origem: ${itemAtivo.puro.r.origemRotulo})`,
+                                    formula: `${fmtSN(itemAtivo.puro.r.ibsDAS6, 6)} [LC 214/2025, art. 41; LC 123/2006, art. 23, §1º; base viva do Card 03]`,
                                     value: itemAtivo.puro.r.ibsDAS,
                                     value6: itemAtivo.puro.r.ibsDAS6,
                                   },
@@ -2055,25 +2055,25 @@ export function SessaoSnSection({
                             linhas={[
                               {
                                 label: 'Base da Parcela Creditável',
-                                formula: `Base: ${fmtSN(itemAtivo.puro.r.baseDasUtilizada6, 6)}`,
+                                formula: `Base: ${fmtSN(itemAtivo.puro.r.baseDasUtilizada6, 6)} — Card 03 Compras (sessão viva)`,
                                 value: itemAtivo.puro.r.baseDasUtilizada,
                                 value6: itemAtivo.puro.r.baseDasUtilizada6,
                               },
                               {
-                                label: `(+) Crédito ICMS da nota (${fmtSN(itemAtivo.puro.r.icmsPct, 4)}%)`,
-                                formula: `${fmtSN(itemAtivo.puro.r.icmsNota6, 6)} [${itemAtivo.puro.r.origemRotulo}]`,
+                                label: `(+) Crédito ICMS da nota (${fmtSN(itemAtivo.puro.r.icmsPct, 4)}% · origem: ${itemAtivo.puro.r.origemRotulo})`,
+                                formula: `${fmtSN(itemAtivo.puro.r.icmsNota6, 6)} — sobre a base viva do Card 03`,
                                 value: itemAtivo.puro.r.icmsNota,
                                 value6: itemAtivo.puro.r.icmsNota6,
                               },
                               {
-                                label: `(+) Crédito CBS do DAS (${fmtSN(itemAtivo.puro.r.cbsPct, 4)}%)`,
-                                formula: `${fmtSN(itemAtivo.puro.r.cbsDAS6, 6)}`,
+                                label: `(+) Crédito CBS do DAS (${fmtSN(itemAtivo.puro.r.cbsPct, 4)}% · origem: ${itemAtivo.puro.r.origemRotulo})`,
+                                formula: `${fmtSN(itemAtivo.puro.r.cbsDAS6, 6)} — sobre a base viva do Card 03`,
                                 value: itemAtivo.puro.r.cbsDAS,
                                 value6: itemAtivo.puro.r.cbsDAS6,
                               },
                               {
-                                label: `(+) Crédito IBS do DAS (${fmtSN(itemAtivo.puro.r.ibsPct, 4)}%)`,
-                                formula: `${fmtSN(itemAtivo.puro.r.ibsDAS6, 6)}`,
+                                label: `(+) Crédito IBS do DAS (${fmtSN(itemAtivo.puro.r.ibsPct, 4)}% · origem: ${itemAtivo.puro.r.origemRotulo})`,
+                                formula: `${fmtSN(itemAtivo.puro.r.ibsDAS6, 6)} — sobre a base viva do Card 03`,
                                 value: itemAtivo.puro.r.ibsDAS,
                                 value6: itemAtivo.puro.r.ibsDAS6,
                               },
