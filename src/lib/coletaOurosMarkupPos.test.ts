@@ -1,4 +1,5 @@
-/// <reference types="vitest/globals" />
+import { describe, it, expect } from 'vitest'
+
 /**
  * Coleta dos ouros vivos do MOTOR da Markup Pós-Reforma (chancela Adri):
  * - imprime os valores que calcularMarkupPosColuna e lerEspelhoComprasCard03

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { roundHalfUp } from './art12SnCalculations'
 import {
   calcularMarkupPosColuna,
@@ -37,7 +37,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(espelhoLp.snh.motorOrigem).toBe('art12_pleno')
     })
 
-    it('Cliente LR: lê custos chancelados LP 1.116,63 · LR 1.051,73 (Régua A neutra Δ 0,00%) · SNP 1.265,16 · SNH 1.413,33', () => {
+    it('Cliente LR: lê custos chancelados LP 1.116,63 · LR 1.051,73 (Régua A neutra Δ 0,00%) · SNP 1.394,11/1.265,16 · SNH 1.413,33', () => {
       const espelhoLr = lerEspelhoComprasCard03('lr')
 
       expect(espelhoLr.lp.custo2027).toBe(1116.63)
@@ -47,7 +47,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(espelhoLr.lr.custoHoje).toBe(1051.73)
       expect(espelhoLr.lr.deltaPct).toBe(0)
 
-      // Compra de SN puro pelo LR: baseline HOJE credita PIS/COFINS (1.265,16)
+      // Compra de SN puro pelo LR: baseline HOJE credita PIS/COFINS
       expect(espelhoLr.snp.custo2027).toBe(1394.11)
       expect(espelhoLr.snp.custoHoje).toBe(1265.16)
       expect(espelhoLr.snp.motorOrigem).toBe('sessao_sn')
@@ -55,14 +55,14 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(espelhoLr.snh.custo2027).toBe(1413.33)
     })
 
-    it('Cliente SNP (Simples Puro): lê custos chancelados 4 Células LP×SNP 1.482,94 · LR×SNP 1.482,94 · SNP×SNP 1.413,33 · SNH×SNP 1.516,48', () => {
+    it('Cliente SNP (Simples Puro): lê custos chancelados 4 Células LP×SNP 1.482,94 · LR×SNP 1.396,75 · SNP×SNP 1.413,33 · SNH×SNP 1.516,48', () => {
       const espelhoSnp = lerEspelhoComprasCard03('snp')
 
       // 4 Células: optante puro tem ZERO créditos (art. 13 §1º LC 123) -> Custo é a nota cheia 1.482,94
       expect(espelhoSnp.lp.custo2027).toBe(1482.94)
       expect(espelhoSnp.lp.motorOrigem).toBe('quatro_celulas_sn')
 
-      // Fornecedor LR reprecifica pela Régua A preservando receita líquida 31.551,96 -> nota 41.902,54 -> custo 1.396,75
+      // Fornecedor LR reprecifica pela Régua A preservando receita líquida -> custo 1.396,75
       expect(espelhoSnp.lr.custo2027).toBe(1396.75)
       expect(espelhoSnp.lr.motorOrigem).toBe('quatro_celulas_sn')
 
@@ -74,14 +74,14 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(espelhoSnp.snh.custo2027).toBe(1516.48)
     })
 
-    it('Cliente SNH (Simples Híbrido): lê custos chancelados 4 Células LP×SNH 1.383,56 · LR×SNH 1.383,56 · SNP×SNH 1.413,33 · SNH×SNH 1.413,33', () => {
+    it('Cliente SNH (Simples Híbrido): lê custos chancelados 4 Células LP×SNH 1.383,56 · LR×SNH 1.303,15 · SNP×SNH 1.413,33 · SNH×SNH 1.413,33', () => {
       const espelhoSnh = lerEspelhoComprasCard03('snh')
 
       // 4 Células: credita CBS/IBS (art. 41 LC 214) e NUNCA ICMS 18% -> 1.383,56
       expect(espelhoSnh.lp.custo2027).toBe(1383.56)
       expect(espelhoSnh.lp.motorOrigem).toBe('quatro_celulas_sn')
 
-      // Fornecedor LR reprecifica pela Régua A -> nota 41.902,54 − CBS 2.776,57 − IBS 31,55 = 39.094,42 -> custo 1.303,15
+      // Fornecedor LR reprecifica pela Régua A -> custo 1.303,15
       expect(espelhoSnh.lr.custo2027).toBe(1303.15)
       expect(espelhoSnh.lr.motorOrigem).toBe('quatro_celulas_sn')
 
@@ -92,10 +92,12 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
   })
 
   // =========================================================================
-  // 2. BLINDAGEM DA FORMAÇÃO DO PREÇO POR REGIME DO CLIENTE DO CONTADOR
+  // 2. BLINDAGEM DA FORMAÇÃO DO PREÇO — RÉGUA DO PREÇO FINAL EM DUAS CAMADAS
+  //    (chancela Adri: Fator = (1+CBS+IBS)/(1−ICMS); Divisor = 1 − (DV+Margem)×Fator;
+  //     CBS 10,4% · IBS 0,1% — PRS 76/2026; DV e Margem sobre o PREÇO FINAL)
   // =========================================================================
   describe('Formação do Preço nas Regras Markup por Regime do Cliente', () => {
-    it('Cliente LP / LR: segue composição legal com ICMS transição (art. 12 §2º V + Sefaz-SP RC 32303/2025)', () => {
+    it('Cliente LP / LR: régua de duas camadas com ICMS transição (art. 12 §2º V + RC 32303/2025) e CBS 10,4% (PRS 76/2026)', () => {
       const res = calcularMarkupPosColuna({
         key: 'lp',
         clienteRegime: 'lp',
@@ -108,7 +110,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
         somaDvPct: 0,
         margemLucroEfetiva: 51.9,
         icmsRateEfetivo: 18.0,
-        cbsRateEfetivo: 26.5,
+        cbsRateEfetivo: 10.4,
         ibsRateEfetivo: 0.1,
         quantidadeVendidaEfetiva: 24,
       })
@@ -117,22 +119,28 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(res.isSimplesHibrido).toBe(false)
       expect(res.clienteRegime).toBe('lp')
 
-      // Divisor da operação = 1 - 0.519 = 0.481
-      expect(res.divisorPrincipal).toBe(0.481)
-      expect(res.divisorSemIcms).toBe(0.481)
-      // BC IBS/CBS = 1116.63 / 0.481 = 2321.48 (limpa de ICMS!)
-      expect(res.baseCalculoIbsCbs).toBe(2321.48)
-      // CBS 26,5% por fora = 615.19
-      expect(res.cbsUnitario).toBe(615.19)
-      // IBS 0,1% por fora = 2.32
-      expect(res.ibsUnitario).toBe(2.32)
-      // Valor sem ICMS = 2321.48 + 615.19 + 2.32 = 2938.99
-      expect(res.valorSemIcms).toBe(2938.99)
-      // ICMS por último com base incluindo CBS/IBS (Sefaz-SP RC 32303/2025):
-      // Preço / Nota = 2938.99 / 0.82 = 3584.13
-      expect(res.precoVendaUnitario).toBe(3584.13)
-      expect(res.totalNotaUnitario).toBe(3584.13)
-      expect(res.icmsUnitario).toBe(roundHalfUp(3584.13 * 0.18, 2))
+      // CAMADA 1 · Fator tributário = (1 + 0,104 + 0,001) / (1 − 0,18) = 1,3475609756...
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(1.34756098, 8)
+      // CAMADA 2 · Divisor = 1 − (0 + 51,9%) × Fator = 1 − 0,69938415... = 0,30061584...
+      expect(res.divisorPrincipal).toBeCloseTo(0.30061585, 8)
+      expect(res.divisorSemIcms).toBe(res.divisorPrincipal)
+
+      // BC IBS/CBS (base limpa) = 1116.63 / 0,30061584... = 3.714,57
+      expect(res.baseCalculoIbsCbs).toBe(3714.57)
+      // CBS 10,4% por fora = 386,32
+      expect(res.cbsUnitario).toBe(386.32)
+      // IBS 0,1% por fora = 3,71
+      expect(res.ibsUnitario).toBe(3.71)
+      // Valor sem ICMS = 3.714,57 + 386,32 + 3,71 = 4.104,60
+      expect(res.valorSemIcms).toBe(4104.6)
+      // Preço final = Base limpa exata × Fator = 5.004,57
+      expect(res.precoVendaUnitario).toBe(5004.57)
+      expect(res.totalNotaUnitario).toBe(5004.57)
+      // ICMS por último com base incluindo CBS/IBS: 5.004,57 × 18% = 900,82
+      expect(res.icmsUnitario).toBe(roundHalfUp(5004.57 * 0.18, 2))
+
+      // Lucro realizado = 5.004,57 − 1.116,63 − 900,82 − 0 − 386,32 − 3,71 = 2.597,09
+      expect(res.lucroUnitarioRealizado).toBe(2597.09)
     })
 
     it('Cliente SNP: segue sistemática do Simples Nacional Puro — DAS por dentro, NUNCA ICMS 18%', () => {
@@ -148,7 +156,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
         somaDvPct: 0,
         margemLucroEfetiva: 51.9,
         icmsRateEfetivo: 18.0, // NÃO deve ser usado!
-        cbsRateEfetivo: 26.5,
+        cbsRateEfetivo: 10.4,
         ibsRateEfetivo: 0.1,
         quantidadeVendidaEfetiva: 24,
         simplesAnexo: 'anexo_1',
@@ -159,7 +167,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(res.isSimplesHibrido).toBe(false)
       expect(res.clienteRegime).toBe('snp')
 
-      // Divisor SNP = 0,481 * 0,96 = 0,46176
+      // Divisor SNP = 0,481 × (1 − alíquota efetiva 4%) = 0,46176
       expect(res.divisorPrincipal).toBeCloseTo(0.46176, 5)
       // Preço = 1.482,94 / 0,46176 = 3.211,50
       expect(res.precoVendaUnitario).toBe(3211.5)
@@ -188,7 +196,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
         somaDvPct: 0,
         margemLucroEfetiva: 51.9,
         icmsRateEfetivo: 18.0,
-        cbsRateEfetivo: 26.5,
+        cbsRateEfetivo: 10.4,
         ibsRateEfetivo: 0.1,
         quantidadeVendidaEfetiva: 24,
         simplesAnexo: 'anexo_1',
@@ -199,25 +207,73 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       expect(res.isSimplesHibrido).toBe(true)
       expect(res.clienteRegime).toBe('snh')
 
-      // Divisor SNH = 0,481 * (1 - 0,0338) = 0,4647422
+      // Divisor SNH = 0,481 × (1 − 0,0338) = 0,4647422
       expect(res.divisorPrincipal).toBeCloseTo(0.4647422, 5)
       // Preço P = 1.383,56 / 0,4647422 = 2.977,05
       expect(res.precoVendaUnitario).toBe(2977.05)
-      // ICMS da fração do DAS = 2.977,05 * 1,36% = 40,49
+      // ICMS da fração do DAS = 2.977,05 × 1,36% = 40,49
       expect(res.icmsUnitario).toBe(40.49)
-      // Base CBS/IBS sem ICMS = 2.977,05 - 40,49 = 2.936,56
+      // Base CBS/IBS sem ICMS = 2.977,05 − 40,49 = 2.936,56
       expect(res.baseCalculoIbsCbs).toBe(2936.56)
-      // CBS 26,5% por fora = 778,19
-      expect(res.cbsUnitario).toBe(778.19)
+      // CBS 10,4% por fora = 305,40
+      expect(res.cbsUnitario).toBe(305.4)
       // IBS 0,1% por fora = 2,94
       expect(res.ibsUnitario).toBe(2.94)
-      // Nota total = 2.977,05 + 778,19 + 2,94 = 3.758,18
-      expect(res.totalNotaUnitario).toBe(3758.18)
+      // Nota total = 2.977,05 + 305,40 + 2,94 = 3.285,39
+      expect(res.totalNotaUnitario).toBe(3285.39)
     })
   })
 
   // =========================================================================
-  // 3. BLINDAGEM DA MATRIZ COMPLETA DE 16 COMBINAÇÕES (4 CLIENTES × 4 FORNECEDORES)
+  // 3. CASO CANÔNICO DA RÉGUA DO PREÇO FINAL (chancela Adri) — R$ 3.519,88
+  //    Custo 1.116,09 · DV 7,5% · Margem 35% · CBS 10,4% · IBS 0,1% · ICMS 18%
+  // =========================================================================
+  describe('Caso Canônico da Régua do Preço Final (chancela Adri)', () => {
+    it('CANON ADRI: custo 1.116,09 · DV 7,5% · margem 35% -> preço final R$ 3.519,88 (fator 1,34756098 · divisor 0,42728659)', () => {
+      const res = calcularMarkupPosColuna({
+        key: 'lp',
+        clienteRegime: 'lp',
+        custoUnitario: 1116.09,
+        custoHoje: 1051.73,
+        deltaCustoPct: 6.17,
+        comprasLiquidasTotal: 33498.97,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 7.5,
+        margemLucroEfetiva: 35,
+        icmsRateEfetivo: 18.0,
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+      })
+
+      // Fator da Camada 1 = (1 + 0,104 + 0,001) / (1 − 0,18) = 1,3475609756...
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(1.34756098, 8)
+      // Divisor da Camada 2 = 1 − (0,425 × 1,3475609756...) = 0,4272865853...
+      expect(res.divisorPrincipal).toBeCloseTo(0.42728659, 8)
+
+      // Base limpa = 1.116,09 / 0,4272865853... = 2.612,06
+      expect(res.baseCalculoIbsCbs).toBe(2612.06)
+      // CBS 10,4% por fora = 271,65
+      expect(res.cbsUnitario).toBe(271.65)
+      // IBS 0,1% por fora = 2,61
+      expect(res.ibsUnitario).toBe(2.61)
+      // Valor sem ICMS = 2.612,06 + 271,65 + 2,61 = 2.886,32
+      expect(res.valorSemIcms).toBe(2886.32)
+      // Preço final = R$ 3.519,88 — ouro chancelado pela Adri
+      expect(res.precoVendaUnitario).toBe(3519.88)
+      expect(res.totalNotaUnitario).toBe(3519.88)
+      // ICMS = 3.519,88 × 18% = 633,58
+      expect(res.icmsUnitario).toBe(633.58)
+      // DV = 3.519,88 × 7,5% = 263,99
+      expect(res.dvUnitarioTotal).toBe(263.99)
+      // Lucro realizado = 3.519,88 − 1.116,09 − 633,58 − 263,99 − 271,65 − 2,61 = 2.231,96
+      expect(res.lucroUnitarioRealizado).toBe(2231.96)
+    })
+  })
+
+  // =========================================================================
+  // 4. BLINDAGEM DA MATRIZ COMPLETA DE 16 COMBINAÇÕES (4 CLIENTES × 4 FORNECEDORES)
   // =========================================================================
   describe('Matriz 16 Combinações (4 Clientes × 4 Fornecedores)', () => {
     const clientes: ClienteRegimeKey[] = ['lp', 'lr', 'snp', 'snh']
@@ -245,7 +301,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
             somaDvPct: 0,
             margemLucroEfetiva: 51.9,
             icmsRateEfetivo: 18.0,
-            cbsRateEfetivo: 26.5,
+            cbsRateEfetivo: 10.4,
             ibsRateEfetivo: 0.1,
             quantidadeVendidaEfetiva: 24,
             simplesAnexo: 'anexo_1',
@@ -263,7 +319,7 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
   })
 
   // =========================================================================
-  // 4. PERSISTÊNCIA: "UM SALVAMENTO, UMA PÁGINA" (CHAVE it_markup_pos_state_v1)
+  // 5. PERSISTÊNCIA: "UM SALVAMENTO, UMA PÁGINA" (CHAVE it_markup_pos_state_v1)
   // =========================================================================
   describe('Persistência e Metadados', () => {
     it('Persiste e carrega o clienteRegimeSelecionado na chave oficial', () => {
