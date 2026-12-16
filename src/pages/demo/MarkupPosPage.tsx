@@ -1422,10 +1422,6 @@ export function MarkupPosPage() {
                               margemPorCard[itemMemoriaAtivo.key] ??
                               margemReferencia
                             const somaDvPctAtiva = itemMemoriaAtivo.somaDvPct ?? somaDvPct
-                            const divisorAditivoAtivo = Math.max(
-                              0.0001,
-                              1 - (somaDvPctAtiva + margemCardAtivo) / 100,
-                            )
                             return itemMemoriaAtivo.isSimples ? (
                               <>
                                 <strong>LC 123/2006 c/c LC 214/2025:</strong> Empresa do Simples
@@ -1433,19 +1429,22 @@ export function MarkupPosPage() {
                                 (nenhum tributo dentro do divisor).
                                 <br />
                                 Divisor = 1 − (DV {formatPercentBR(somaDvPctAtiva)} + Margem{' '}
-                                {formatPercentBR(margemCardAtivo)}) ={' '}
-                                {divisorAditivoAtivo.toFixed(6)}; após, Fator DAS por dentro [
-                                {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(4)}].
+                                {formatPercentBR(margemCardAtivo)}) × Fator DAS por dentro [
+                                {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(4)}] ={' '}
+                                {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}.
                               </>
                             ) : (
                               <>
                                 <strong>LC 214/2025, art. 12, caput e §2º:</strong> Divisor aditivo
                                 sem tributos (PIS/COFINS extintos em 2027; ICMS entra por último no
-                                gross-up).
+                                gross-up). DV e a Margem incidem sobre o PREÇO FINAL — o Fator
+                                converte a soma dos percentuais para a proporção equivalente sobre a
+                                base limpa.
                                 <br />
                                 Divisor = 1 − (DV {formatPercentBR(somaDvPctAtiva)} + Margem{' '}
-                                {formatPercentBR(margemCardAtivo)}) ={' '}
-                                {divisorAditivoAtivo.toFixed(6)}.
+                                {formatPercentBR(margemCardAtivo)}) × Fator{' '}
+                                {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)} ={' '}
+                                {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}.
                               </>
                             )
                           })()}
@@ -1464,7 +1463,7 @@ export function MarkupPosPage() {
                             <td className="py-1.5 px-3">DV: {dv.descricao || 'Despesa'}</td>
                             <td className="py-1.5 px-3 text-slate-500">
                               Componente aditivo do divisor: {formatPercentBR(aliq)} — entra na soma
-                              1 − (DV + Margem)
+                              1 − (DV + Margem) × Fator (incidência sobre o preço final)
                             </td>
                             <td className="py-1.5 px-3 text-right font-mono">
                               {formatBRL(
