@@ -252,10 +252,15 @@ const pctBr = (v: number) => `${v.toFixed(2).replace('.', ',')}%`
  * - SNP: Simples Nacional Puro — DAS por dentro (alíquota efetiva do anexo), fatias detalhadas, sem ICMS 18%.
  * - SNH: Simples Nacional Híbrido — DAS híbrido por dentro (ICMS + federais), CBS/IBS por fora sobre base limpa de ICMS.
  *
- * Markup divisor ADITIVO sem tributos (chancela Adri — LC 214/2025 art. 12 §2º I/V + RC Sefaz-SP
- * 32303/2025 e 32931/2026): divisor = 1 − (DV + Margem); nenhum tributo dentro do divisor
- * (PIS/COFINS extintos em 2027). CBS/IBS por fora sobre o PV₁; ICMS calculado POR ÚLTIMO com
- * gross-up: Base ICMS = PV₁ + CBS + IBS; PV final = Base ICMS ÷ (1 − alíquota ICMS).
+ * Régua do PREÇO FINAL em duas camadas (chancela Adri — LC 214/2025 art. 12 §2º I/V + RC Sefaz-SP
+ * 32303/2025 e 32931/2026):
+ * - CAMADA 1 · Fator tributário = (1 + CBS + IBS) ÷ (1 − ICMS) — CBS/IBS por fora da própria base
+ *   (art. 12 §2º I) e ICMS por fora da base do IBS/CBS (art. 12 §2º V), mas CBS/IBS compõem a base
+ *   do ICMS por dentro a partir de 2027 (RC 32.931/2025; LC 87/1996 art. 13 §1º I).
+ * - CAMADA 2 · Divisor = 1 − (DV + Margem) × Fator — DV e Margem incidem sobre o PREÇO FINAL
+ *   (faturamento bruto da nota), não sobre a base limpa.
+ * Base limpa = Custo ÷ Divisor; Preço final = Base limpa × Fator (precisão integral até o
+ * arredondamento final).
  */
 export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosColunaResultado {
   const {
@@ -489,21 +494,42 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
 
   // =========================================================================
   // CLIENTE LP OU LR: SISTEMÁTICA DA TRANSIÇÃO (LC 214 art. 12 + RC 32303/2025)
+  // REGUA DO PREÇO FINAL EM DUAS CAMADAS (chancela Adri):
+  //   Camada 1 — Fator tributário = (1 + CBS + IBS) ÷ (1 − ICMS)
+  //     CBS/IBS não integram a própria base (art. 12 §2º I) e o ICMS fica fora
+  //     da base do IBS/CBS (art. 12 §2º V); a partir de 2027 CBS/IBS compõem a
+  //     base do ICMS "por dentro" (RC 32.931/2025; LC 87/1996 art. 13 §1º I).
+  //   Camada 2 — Divisor = 1 − (DV + Margem) × Fator
+  //     DV e Margem incidem sobre o PREÇO FINAL (faturamento bruto da nota).
+  //   Base limpa = Custo ÷ Divisor; Preço final = Base limpa × Fator.
   // =========================================================================
   const fatorIcms = Math.max(0.0001, 1 - icmsRateEfetivo / 100)
+  // CAMADA 1: Fator tributário do preço final = (1 + CBS + IBS) ÷ (1 − ICMS)
+  const fatorTributarioPrecoFinal = Math.max(
+    0.0001,
+    (1 + (cbsRateEfetivo + ibsRateEfetivo) / 100) / fatorIcms,
+  )
+  // CAMADA 2: Divisor = 1 − (DV% + Margem%) × Fator
+  const divisorPrecoFinal = Math.max(
+    0.0001,
+    1 - (somaPercentualDivisor / 100) * fatorTributarioPrecoFinal,
+  )
+  const composicaoDivisorRegua = `1 − (DV ${pctBr(somaDvPct)} + Margem ${pctBr(margemLucroEfetiva)}) × Fator ${fatorTributarioPrecoFinal.toFixed(8)}`
 
-  // 1. Base IBS/CBS = Custo ÷ Divisor sem ICMS
-  const baseCalculoIbsCbs = roundHalfUp(custoUnitario / divisorSemIcms, 2)
+  // 1. Base limpa (Base IBS/CBS, sem ICMS) = Custo ÷ Divisor — precisão integral
+  const baseCalculoIbsCbsExata = custoUnitario / divisorPrecoFinal
+  const baseCalculoIbsCbs = roundHalfUp(baseCalculoIbsCbsExata, 2)
 
   // 2. CBS e IBS por fora sobre a BC limpa de ICMS
   const cbsUnitario = roundHalfUp(baseCalculoIbsCbs * (cbsRateEfetivo / 100), 2)
   const ibsUnitario = roundHalfUp(baseCalculoIbsCbs * (ibsRateEfetivo / 100), 2)
 
-  // 3. Valor sem ICMS = BC + CBS + IBS
+  // 3. Valor da operação sem ICMS = BC + CBS + IBS (art. 12 §2º V: IBS/CBS compõem a base do ICMS)
   const valorSemIcms = roundHalfUp(baseCalculoIbsCbs + cbsUnitario + ibsUnitario, 2)
 
-  // 4. Preço de Venda / Nota Fiscal = Valor sem ICMS ÷ (1 - alíquota ICMS)
-  const precoVendaUnitario = roundHalfUp(valorSemIcms / fatorIcms, 2)
+  // 4. Preço final = Base limpa × Fator (precisão integral até o arredondamento final)
+  //    = (BC + CBS + IBS) ÷ (1 − alíquota ICMS) — idêntico por construção
+  const precoVendaUnitario = roundHalfUp(baseCalculoIbsCbsExata * fatorTributarioPrecoFinal, 2)
   const icmsUnitario = roundHalfUp(precoVendaUnitario * (icmsRateEfetivo / 100), 2)
   const dvUnitarioTotal = roundHalfUp(precoVendaUnitario * (somaDvPct / 100), 2)
 
@@ -529,11 +555,12 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
     notaCompraTotal,
     somaDvPct,
     margemInputPct: margemLucroEfetiva,
-    composicaoDivisor,
+    composicaoDivisor: composicaoDivisorRegua,
     vigenciaAno: ANO_VIGENCIA_MARKUP_POS,
-    divisorPrincipal: divisorSemIcms,
-    divisorSemIcms,
-    fatorTributarioEfetivo: fatorIcms,
+    // Divisor em duas camadas da régua do preço final (1 − (DV + Margem) × Fator)
+    divisorPrincipal: divisorPrecoFinal,
+    divisorSemIcms: divisorPrecoFinal,
+    fatorTributarioEfetivo: fatorTributarioPrecoFinal,
     baseCalculoIbsCbs,
     cbsUnitario,
     ibsUnitario,

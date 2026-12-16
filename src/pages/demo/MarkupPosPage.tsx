@@ -1658,18 +1658,29 @@ export function MarkupPosPage() {
                           <tr className="bg-amber-50/70 font-semibold text-slate-900">
                             <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
                             <td className="py-2 px-3">
-                              PV₁ — Preço com Markup Sem Tributos (Base IBS/CBS)
+                              Base Limpa — Divisor em Duas Camadas (Base IBS/CBS)
                             </td>
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 214/2025, art. 12, caput e §2º, V:</strong> PV₁ = Custo ÷
-                              divisor aditivo 1 − (DV + Margem) — markup sobre o custo, sem
-                              tributos.
+                              <strong>
+                                Régua do preço final (chancela Adri) — LC 214/2025, art. 12, §2º, I
+                                e V:
+                              </strong>{' '}
+                              DV e Margem incidem sobre o PREÇO FINAL (faturamento bruto da nota),
+                              em duas camadas.
                               <br />
-                              Fórmula: {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
-                              {itemMemoriaAtivo.divisorSemIcms.toFixed(6)}
+                              Camada 1 — Fator = (1 + CBS + IBS) ÷ (1 − ICMS) ={' '}
+                              {(1 + (cbsRateEfetivo + ibsRateEfetivo) / 100).toFixed(6)} ÷{' '}
+                              {(1 - icmsRateEfetivo / 100).toFixed(6)} ={' '}
+                              <strong>{itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}</strong>
+                              <br />
+                              Camada 2 — Divisor = 1 − (DV + Margem) × Fator ={' '}
+                              <strong>{itemMemoriaAtivo.divisorPrincipal.toFixed(8)}</strong>
                               {itemMemoriaAtivo.composicaoDivisor
-                                ? ` = ${itemMemoriaAtivo.composicaoDivisor}`
+                                ? ` (${itemMemoriaAtivo.composicaoDivisor})`
                                 : ''}
+                              <br />
+                              Fórmula: Base limpa = {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
+                              {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
                               {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
@@ -1726,8 +1737,8 @@ export function MarkupPosPage() {
                               o valor da operação para fins de ICMS (LC 214/2025, art. 12, §2º, V —
                               ICMS fora da base IBS/CBS).
                               <br />
-                              Fórmula: PV₁ ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) + CBS (
-                              {formatBRL(itemMemoriaAtivo.cbsUnitario)}) + IBS (
+                              Fórmula: Base limpa ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)})
+                              + CBS ({formatBRL(itemMemoriaAtivo.cbsUnitario)}) + IBS (
                               {formatBRL(itemMemoriaAtivo.ibsUnitario)})
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-black text-slate-900">
@@ -1742,10 +1753,11 @@ export function MarkupPosPage() {
                             </td>
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
                               <strong>Sefaz-SP RC 32303/2025 e RC 32931/2026:</strong> ICMS
-                              calculado por último, por dentro, com gross-up.
+                              calculado por último, por dentro, com gross-up (Camada 1 do Fator).
                               <br />
-                              PV final = Base ICMS ÷ (1 − alíquota ICMS) ={' '}
-                              {formatBRL(itemMemoriaAtivo.valorSemIcms)} ÷ {fatorIcms.toFixed(4)}.
+                              PV final = Base limpa × Fator ={' '}
+                              {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)} ×{' '}
+                              {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}.
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
                               {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
