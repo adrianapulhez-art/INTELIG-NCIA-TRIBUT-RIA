@@ -47,6 +47,23 @@ import { PERFIL_SN_NOTA_PADRAO } from './art12SnCalculations'
  * - lr×lp 1106.10 (33.182,94) · lr×lr 1041.81 (31.254,30) · lr×snp 1335.17 (40.055,19) · lr×snh 1355.68 (40.670,38)
  * - snp×lp 1473.54 · snp×lr 1387.89 · snp×snp 1400.00 · snp×snh 1525.26 (VB=CL, sem crédito)
  * - snh×lp 1371.34 (41.140,05) · snh×lr 1291.63 (38.748,93) · snh×snp 1379.49 (41.384,81) · snh×snh 1400.00 (CL 42.000,00 exato)
+ *
+ * VERIFICAÇÃO vs RÉGUA DO PREÇO FINAL (v0.0.516 — divisor em duas camadas):
+ * Fator = (1+CBS+IBS)/(1−ICMS) e Divisor = 1 − (DV+Margem)×Fator (DV 7,5% e
+ * Margem 35% sobre o PREÇO FINAL; CBS 10,4% + IBS 0,1% — PRS 76/2026).
+ * CONCLUSÃO: ESTE TESTE NÃO É AFETADO e permanece INTOCADO (exceto este
+ * comentário). Nenhuma expectativa trava preço final de markup absoluto —
+ * todos os asserts numéricos travam CUSTOS/CL/VB do Card 03 (cano de custos,
+ * que não foi alterado) e o restante são INVARIANTES ESTRUTURAIS, válidos por
+ * construção em qualquer régua de preço:
+ *   - LP/LR: valorSemIcms = BC+CBS+IBS e icmsUnitario = preço × 18% — o motor
+ *     calcula ambos exatamente por essas fórmulas (RC 32303/2025 mantida);
+ *   - SNP/SNH: travas do DAS por dentro (ICMS fração, nunca 18%) e
+ *     BC = preço − ICMS do DAS (art. 12 §2º V) não dependem da camada do
+ *     divisor — valem tanto na régua antiga quanto na de duas camadas.
+ * As alíquotas da régua são lidas AO VIVO de REFERENCIAS_MARKUP_POS (a menção
+ * histórica "CBS 26,5%" no parágrafo acima era da época da gravação; hoje a
+ * referência é CBS 10,4% + IBS 0,1%). Motor vivo manda — nada fixado à mão.
  * ============================================================================
  */
 

@@ -36,6 +36,17 @@ import { PERFIL_SN_NOTA_PADRAO } from './art12SnCalculations'
  * 2. Fração creditável do DAS do fornecedor SNP: 831,60 no adquirente LP (régua Adri Rodada 1,
  *    LC 123 art. 23 §1º/§2º c/c LC 214 art. 47 §9º II) e 1.944,81 no adquirente LR
  * 3. SNH adquirente com ICMS 0,00 nas 4 células (híbrido nunca credita ICMS 18%).
+ *
+ * VERIFICAÇÃO vs RÉGUA DO PREÇO FINAL (v0.0.516 — divisor em duas camadas:
+ * Fator = (1+CBS+IBS)/(1−ICMS); Divisor = 1 − (DV+Margem)×Fator; CBS 10,4% +
+ * IBS 0,1% — PRS 76/2026): ESTE TESTE NÃO É AFETADO e permanece INTOCADO
+ * (exceto este comentário). Todas as expectativas travam valores do ESPELHO
+ * do Card 03 — custo2027, comprasLiquidas2027, notaCheia2027, créditos e
+ * memória do custo — que é o CANO DE CUSTOS, não alterado pela régua.
+ * Nenhuma expectativa aqui calcula ou trava preço final de markup; a formação
+ * de preço (calcularMarkupPosColuna) é coberta pela suíte-irmã
+ * card03CanoIntegracao.test.ts (também só por invariantes estruturais) e por
+ * markupPosCalculations.test.ts (regravada com o motor vivo).
  */
 
 describe('Blindagem Integração Card 03 Compras — 16 Células Chanceladas pela Adri', () => {

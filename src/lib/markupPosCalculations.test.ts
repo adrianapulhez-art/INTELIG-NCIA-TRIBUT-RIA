@@ -1,3 +1,21 @@
+/**
+ * ============================================================================
+ * AVISO DE EXECUÇÃO (Tarefa 2 — fechamento, rodada de 2026-12-16):
+ * Esta suíte NÃO é executada em runtime nesta plataforma (a plataforma não roda
+ * a suíte de testes em runtime). A validação em runtime fica para um ambiente
+ * de execução próprio (ex.: CI/runner com `npx vitest run`). As expectativas
+ * abaixo foram regravadas contra o MOTOR VIVO da régua do preço final
+ * (v0.0.516: Fator = (1+CBS+IBS)/(1−ICMS); Divisor = 1 − (DV+Margem)×Fator;
+ * CBS 10,4% + IBS 0,1% — PRS 76/2026; v0.0.519).
+ *
+ * TRAVAS ESTRUTURAIS SNP/SNH PRESERVADAS NESTE ARQUIVO (regras permanentes da
+ * Adri): o híbrido (SNH) NUNCA credita ICMS com alíquota cheia (18%) — crédito
+ * de ICMS apenas da fração do DAS do fornecedor SN informada na nota
+ * (LC 123/2006 art. 23 §1º/§2º c/c LC 214/2025 art. 47 §9º II); PIS/COFINS
+ * nunca. Essas travas são invariantes do regime, independentes da régua.
+ * ============================================================================
+ */
+
 import { describe, expect, it } from 'vitest'
 import { roundHalfUp } from './art12SnCalculations'
 import {
