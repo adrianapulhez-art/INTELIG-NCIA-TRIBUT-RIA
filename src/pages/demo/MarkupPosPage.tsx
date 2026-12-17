@@ -407,6 +407,8 @@ export function MarkupPosPage() {
       icmsPct: res.icmsPct,
       cbsPct: res.cbsPct,
       ibsPct: res.ibsPct,
+      efetivaPct: res.efetivaPct,
+      irpjCsllCppPct: res.irpjCsllCppPct,
       icmsValor: res.icmsNota,
       cbsValor: res.cbsDAS,
       ibsValor: res.ibsDAS,
@@ -432,6 +434,25 @@ export function MarkupPosPage() {
           ? Math.round(qtdDigitada)
           : quantidadeReferencia
 
+      // PARTE B (chancela Adri): nas 4 células do ramo SNP (cliente SNP × fornecedor
+      // LP/LR/SNP/SNH), o Fator do gross-up por dentro lê os percentuais do DAS da
+      // SESSÃO viva do Card 03 (parcela creditável art. 23), com origem rotulada.
+      // Sem sessão gravada: nada é passado — campos vazios, sem valores exemplo.
+      const percentualDasSessao =
+        clienteRegime === 'snp' && percentuaisParcelaCreditavelSnp
+          ? {
+              origemRotulo: percentuaisParcelaCreditavelSnp.origemRotulo,
+              icmsPct: percentuaisParcelaCreditavelSnp.icmsPct,
+              cbsPct: percentuaisParcelaCreditavelSnp.cbsPct,
+              ibsPct: percentuaisParcelaCreditavelSnp.ibsPct,
+              irpjCsllCppPct: percentuaisParcelaCreditavelSnp.irpjCsllCppPct,
+              efetivaPct: percentuaisParcelaCreditavelSnp.efetivaPct,
+              parcelaCreditavelPct:
+                percentuaisParcelaCreditavelSnp.icmsPct +
+                percentuaisParcelaCreditavelSnp.cbsPct +
+                percentuaisParcelaCreditavelSnp.ibsPct,
+            }
+          : undefined
       return calcularMarkupPosColuna({
         key,
         clienteRegime,
@@ -451,11 +472,13 @@ export function MarkupPosPage() {
         simplesRbt12: simplesRbt12Ativo,
         effectiveSimplesRbt12,
         custoInfo,
+        percentualDasSessao,
       })
     })
   }, [
     espelhoCard03Compras,
     clienteRegime,
+    percentuaisParcelaCreditavelSnp,
     margemPorCard,
     quantidadePorCard,
     margemReferencia,
@@ -1585,6 +1608,39 @@ export function MarkupPosPage() {
                                 <strong>LC 123/2006 c/c LC 214/2025:</strong> Empresa do Simples
                                 Nacional não usa ICMS 18% cheia. Markup divisor aditivo sem tributos
                                 (nenhum tributo dentro do divisor).
+                                {itemMemoriaAtivo.origemFatorDasSessao ? (
+                                  <>
+                                    {' '}
+                                    O Fator por dentro usa o percentual do DAS da SESSÃO do Card 03
+                                    Compras (parcela creditável ICMS{' '}
+                                    {formatPercentBR(
+                                      itemMemoriaAtivo.origemFatorDasSessao.icmsPct,
+                                    )}{' '}
+                                    + CBS{' '}
+                                    {formatPercentBR(itemMemoriaAtivo.origemFatorDasSessao.cbsPct)}{' '}
+                                    + IBS{' '}
+                                    {formatPercentBR(itemMemoriaAtivo.origemFatorDasSessao.ibsPct)}{' '}
+                                    ={' '}
+                                    {formatPercentBR(
+                                      itemMemoriaAtivo.origemFatorDasSessao.parcelaCreditavelPct,
+                                    )}
+                                    ; origem:{' '}
+                                    <em>
+                                      {itemMemoriaAtivo.origemFatorDasSessao.origemRotulo ===
+                                      'da nota'
+                                        ? 'da nota'
+                                        : 'estimativa da tabela'}
+                                    </em>{' '}
+                                    — art. 23 §1º/§2º LC 123 c/c art. 47 §9º II LC 214/2025), nunca
+                                    o ICMS 18% nem o Fator LP/LR 1,34756098.
+                                  </>
+                                ) : (
+                                  <>
+                                    {' '}
+                                    Sem sessão do Card 03 gravada, o Fator usa a alíquota efetiva do
+                                    anexo do Simples (origem: estimativa da tabela do anexo).
+                                  </>
+                                )}
                                 <br />
                                 Divisor = 1 − (DV {formatPercentBR(somaDvPctAtiva)} + Margem{' '}
                                 {formatPercentBR(margemCardAtivo)}) × Fator DAS por dentro [

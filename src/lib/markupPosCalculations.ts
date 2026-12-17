@@ -170,6 +170,25 @@ export interface MarkupPosColunaInput {
   simplesRbt12?: number
   effectiveSimplesRbt12?: number
   custoInfo?: CustoCard03Resultado
+  /** PARTE B: percentuais do DAS da Sessão SN (Card 03) para o Fator por dentro do ramo SN */
+  percentualDasSessao?: PercentualDasSessao
+}
+
+/**
+ * PARTE B (chancela Adri) — percentuais do DAS da SESSÃO viva do Card 03 Compras
+ * (parcela creditável do card "Custo de Aquisição com Parcela Creditável — art. 23
+ * LC 123 §1º/§2º"). Quando presente, o Fator do gross-up por dentro do ramo SN usa
+ * a PARCELA CREDITÁVEL da sessão — NUNCA o ICMS 18% cheio, NUNCA o fator LP/LR
+ * 1,34756098 (LC 214/2025 art. 47 §9º II).
+ */
+export interface PercentualDasSessao {
+  origemRotulo: 'da nota' | 'estimativa da tabela'
+  icmsPct: number
+  cbsPct: number
+  ibsPct: number
+  irpjCsllCppPct: number
+  efetivaPct: number
+  parcelaCreditavelPct: number
 }
 
 export interface FatiasDasDetalhe {
@@ -238,6 +257,8 @@ export interface MarkupPosColunaResultado {
 
   // Metadados da leitura do Card 03 Compras
   custoInfo?: CustoCard03Resultado
+  /** Origem rotulada do percentual do DAS usado no Fator por dentro ( Parte B ) */
+  origemFatorDasSessao?: PercentualDasSessao
 }
 
 /** Ano de vigência da sistemática pós-reforma aqui simulada (CBS integral; PIS/COFINS extintos) */
@@ -283,6 +304,7 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
     simplesRbt12 = 0,
     effectiveSimplesRbt12,
     custoInfo,
+    percentualDasSessao,
   } = input
 
   const meta = FORNECEDORES_META[key]
@@ -298,6 +320,19 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
   // - SNP: Simples Nacional Puro — DAS por dentro (alíquota efetiva do Anexo), NUNCA ICMS 18%.
   // - SNH: Simples Nacional Híbrido — DAS híbrido por dentro (ICMS 34% + federais 50,5%), CBS/IBS por fora sobre base sem ICMS do DAS.
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // PARTE B (chancela Adri) — FATOR DO GROSS-UP POR DENTRO DO RAMO SN
+  // Quando a SESSÃO viva do Card 03 informa os percentuais do DAS (parcela
+  // creditável ICMS/CBS/IBS do card art. 23), o Fator por dentro do ramo SN
+  // (células SNP×*) passa a ler EXATAMENTE esses percentuais — origem rotulada
+  // "da nota" × "estimativa da tabela" — NUNCA o ICMS 18% cheio e NUNCA o
+  // fator LP/LR 1,34756098 (LC 123 art. 23 §1º/§2º c/c LC 214 art. 47 §9º II).
+  // Sem sessão gravada: nada muda (campos vazios, sem valores exemplo).
+  // -------------------------------------------------------------------------
+  const fatorDasRamoSn = percentualDasSessao
+    ? Math.max(0.0001, 1 - percentualDasSessao.parcelaCreditavelPct / 100)
+    : undefined
+
   const anexoClean = (simplesAnexo as SimplesAnexoId) || 'anexo_1'
   const anexoIdNorm = normalizarAnexoId(anexoClean)
   const rbt12Clean =
@@ -324,7 +359,7 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
     // - Preço = Custo ÷ [divisor aditivo 1 − (DV + Margem) × (1 − alíquota SN)]
     // - Nota fiscal = Preço de venda (CBS/IBS por fora = 0)
     // =========================================================================
-    const fatorDasPuro = Math.max(0.0001, 1 - aliquotaSnEfetiva / 100)
+    const fatorDasPuro = fatorDasRamoSn ?? Math.max(0.0001, 1 - aliquotaSnEfetiva / 100)
     const divisorSnp = Math.max(0.0001, divisorSemIcms * fatorDasPuro)
     const precoVendaUnitario = roundHalfUp(custoUnitario / divisorSnp, 2)
 
@@ -394,6 +429,7 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
       ibsTotal: 0,
       totalNotaLote: roundHalfUp(precoVendaUnitario * qtdMultiplicador, 2),
       custoInfo,
+      origemFatorDasSessao: percentualDasSessao,
     }
   }
 
@@ -411,7 +447,10 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
     // =========================================================================
     const somaFracaoDasHibrido = fracaoIcmsPct + fracaoFederaisPct
     const aliquotaDasHibridoPct = roundHalfUp((aliquotaSnEfetiva * somaFracaoDasHibrido) / 100, 4)
-    const fatorDasHibrido = Math.max(0.0001, 1 - aliquotaDasHibridoPct / 100)
+    // PARTE B (chancela Adri): com a sessão viva, o Fator por dentro do ramo SN
+    // (aqui na célula SNP × SNH — cliente SNP) usa a PARCELA CREDITÁVEL do DAS
+    // da sessão (origem rotulada), nunca ICMS 18% nem 1,34756098.
+    const fatorDasHibrido = fatorDasRamoSn ?? Math.max(0.0001, 1 - aliquotaDasHibridoPct / 100)
     const divisorSnh = Math.max(0.0001, divisorSemIcms * fatorDasHibrido)
     const precoVendaUnitario = roundHalfUp(custoUnitario / divisorSnh, 2)
 
@@ -489,6 +528,7 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
       ibsTotal: roundHalfUp(ibsUnitario * qtdMultiplicador, 2),
       totalNotaLote: roundHalfUp(totalNotaUnitario * qtdMultiplicador, 2),
       custoInfo,
+      origemFatorDasSessao: percentualDasSessao,
     }
   }
 
