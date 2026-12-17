@@ -29,7 +29,12 @@ import {
 import { useTaxContext } from '@/contexts/TaxContext'
 import { formatBRL, formatNumberBR, formatPercentBR } from '@/lib/taxCalculations'
 import { CASO_CANONICO_ART12, type CmvArt12Input } from '@/lib/art12Calculations'
-import { roundHalfUp } from '@/lib/art12SnCalculations'
+import {
+  roundHalfUp,
+  calcularSessaoSN,
+  PERFIL_SN_NOTA_PADRAO,
+  type PerfilSN,
+} from '@/lib/art12SnCalculations'
 import {
   montarItensIntegracao,
   derivarCasoUnitario,
@@ -48,6 +53,8 @@ import {
   type MarkupPosColunaResultado,
 } from '@/lib/markupPosCalculations'
 import { lerEspelhoComprasCard03, obterPerfilSessaoOuChancela } from '@/lib/leituraCard03Compras'
+// PERFIL_SN_DESTACADOS_OURO NÃO é usado aqui: a exibição dos percentuais só aparece com
+// sessão gravada (regra Adri — sem valores exemplo pré-preenchidos).
 import { carregarConfigSessaoSN } from '@/lib/art12SnCalculations'
 import { getNamespacedKey } from '@/lib/scenarioStorage'
 
@@ -62,6 +69,9 @@ export const REFERENCIAS_MARKUP_POS = {
   MARGEM_PADRAO_PCT: 51.9, // 51,90% chancelada pré-reforma
   QUANTIDADE_PADRAO: 24, // 24 un. caso canônico
 } as const
+
+/** Percentual com 4 casas no padrão BR (ex.: 2,5376%) — exibição dos percentuais do DAS */
+const pct4br = (v: number) => `${v.toFixed(4).replace('.', ',')}%`
 
 export function MarkupPosPage() {
   const {
@@ -345,6 +355,65 @@ export function MarkupPosPage() {
       perfilSN: perfilSnSessao,
     })
   }, [clienteRegime, itemEfetivo, inputEfetivo, cbsComprasEfetiva, perfilSnSessao])
+
+  // --------------------------------------------------------------------------
+  // 5.1 CARD SNP — PERCENTUAIS DA PARCELA CREDITÁVEL DO DAS (ICMS/CBS/IBS)
+  // Mesma chamada do cano leituraCard03Compras (calcularSessaoSN com o perfil
+  // normalizado da Sessão SN, adquirente 'presumido' — ramo Cliente LP, LC 123
+  // art. 23 §1º/§2º c/c LC 214 art. 47 §9º II), usada aqui APENAS para EXIBIR
+  // os percentuais com a origem rotulada ("da nota" × "estimativa da tabela"),
+  // como no card do art. 23 da /demo/reforma. Nenhuma constante: com a sessão
+  // gravada os percentuais são derivados do perfil vivo (frações da tabela ×
+  // alíquota efetiva, ou os percentuais informados na nota); SEM sessão gravada
+  // o card nasce vazio/zerado (regra permanente da Adri). O cálculo do custo, o
+  // Fator e o gross-up (Parte B) permanecem intocados no cano.
+  // --------------------------------------------------------------------------
+  const normalizarPctNotaDisplay = (perfilBase: PerfilSN, tributo: 'icms' | 'cbs' | 'ibs') => {
+    const origemNota =
+      perfilBase.origem === 'nota' || (perfilBase.modo === 'nota' && perfilBase.origem !== 'tabela')
+    if (origemNota) {
+      const direto =
+        tributo === 'icms'
+          ? perfilBase.icmsNotaPct
+          : tributo === 'cbs'
+            ? perfilBase.cbsNotaPct
+            : perfilBase.ibsNotaPct
+      if (direto > 0) return direto
+    }
+    const efetiva = perfilBase.efetivaPct || PERFIL_SN_NOTA_PADRAO.efetivaPct
+    const frac =
+      tributo === 'icms'
+        ? (perfilBase.icmsFracPct ?? PERFIL_SN_NOTA_PADRAO.icmsFracPct)
+        : tributo === 'cbs'
+          ? (perfilBase.cbsFracPct ?? PERFIL_SN_NOTA_PADRAO.cbsFracPct)
+          : (perfilBase.ibsFracPct ?? PERFIL_SN_NOTA_PADRAO.ibsFracPct)
+    return Number(((efetiva * frac) / 100).toFixed(5))
+  }
+
+  const percentuaisParcelaCreditavelSnp = useMemo(() => {
+    if (!sessaoSnConfig || !temComprasAtivas || !itemEfetivo) return null
+    // Construção do perfil IDÊNTICA à do cano (leituraCard03Compras → perfilSN):
+    const perfilDisplay: PerfilSN = {
+      ...PERFIL_SN_NOTA_PADRAO,
+      ...perfilSnSessao,
+      icmsNotaPct: normalizarPctNotaDisplay(perfilSnSessao, 'icms'),
+      cbsNotaPct: normalizarPctNotaDisplay(perfilSnSessao, 'cbs'),
+      ibsNotaPct: normalizarPctNotaDisplay(perfilSnSessao, 'ibs'),
+    }
+    const res = calcularSessaoSN(itemEfetivo, perfilDisplay, 'presumido')
+    return {
+      origemRotulo: res.origemRotulo,
+      base: res.baseDasUtilizada6,
+      icmsPct: res.icmsPct,
+      cbsPct: res.cbsPct,
+      ibsPct: res.ibsPct,
+      icmsValor: res.icmsNota,
+      cbsValor: res.cbsDAS,
+      ibsValor: res.ibsDAS,
+      parcelaTotal: res.parcelaCreditavelTotal,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessaoSnConfig, temComprasAtivas, itemEfetivo, perfilSnSessao])
 
   // --------------------------------------------------------------------------
   // 6. DERIVAÇÃO DA FORMAÇÃO DO PREÇO DE VENDA NAS REGRAS MARKUP DO CLIENTE
@@ -1059,6 +1128,67 @@ export function MarkupPosPage() {
                                   {formatBRL(parcelaCreditavelSnp)}
                                 </span>
                               </div>
+                              {/* Percentuais da parcela creditável do DAS — lidos da SESSÃO VIVA
+                                  do Card 03 (mesma chamada do cano). Sem sessão gravada, nada
+                                  aparece aqui (regra Adri: campos nascem vazios/zerados). */}
+                              {percentuaisParcelaCreditavelSnp && (
+                                <div className="pt-1 border-t border-slate-100 space-y-0.5">
+                                  <div className="text-[9px] font-mono font-bold uppercase tracking-wide text-slate-500">
+                                    Percentuais da Parcela Creditável · DAS da Sessão SN
+                                    <span className="ml-1 normal-case font-semibold text-[#b87c14]">
+                                      (origem: {percentuaisParcelaCreditavelSnp.origemRotulo})
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-700">
+                                    <span>
+                                      ICMS{' '}
+                                      <span className="text-slate-400">
+                                        ({percentuaisParcelaCreditavelSnp.origemRotulo})
+                                      </span>
+                                      :
+                                    </span>
+                                    <span className="font-bold">
+                                      {pct4br(percentuaisParcelaCreditavelSnp.icmsPct)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-700">
+                                    <span>
+                                      CBS{' '}
+                                      <span className="text-slate-400">
+                                        ({percentuaisParcelaCreditavelSnp.origemRotulo})
+                                      </span>
+                                      :
+                                    </span>
+                                    <span className="font-bold">
+                                      {pct4br(percentuaisParcelaCreditavelSnp.cbsPct)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-700">
+                                    <span>
+                                      IBS{' '}
+                                      <span className="text-slate-400">
+                                        ({percentuaisParcelaCreditavelSnp.origemRotulo})
+                                      </span>
+                                      :
+                                    </span>
+                                    <span className="font-bold">
+                                      {pct4br(percentuaisParcelaCreditavelSnp.ibsPct)}
+                                    </span>
+                                  </div>
+                                  <div className="text-[9px] text-slate-500 font-mono leading-tight">
+                                    Memória: {pct4br(percentuaisParcelaCreditavelSnp.icmsPct)} ×{' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.base)} ={' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.icmsValor)} ·{' '}
+                                    {pct4br(percentuaisParcelaCreditavelSnp.cbsPct)} ×{' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.base)} ={' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.cbsValor)} ·{' '}
+                                    {pct4br(percentuaisParcelaCreditavelSnp.ibsPct)} ×{' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.base)} ={' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.ibsValor)} →{' '}
+                                    {formatBRL(percentuaisParcelaCreditavelSnp.parcelaTotal)}
+                                  </div>
+                                </div>
+                              )}
                               {linhaCreditoSnp && (
                                 <div className="text-[9px] text-slate-500 font-mono leading-tight">
                                   {linhaCreditoSnp.formula}
