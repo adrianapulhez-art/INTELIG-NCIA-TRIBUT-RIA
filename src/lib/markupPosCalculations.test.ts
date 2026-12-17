@@ -243,6 +243,256 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
   })
 
   // =========================================================================
+  // 2-bis. PARTE B (chancela Adri) — FATOR DO GROSS-UP POR DENTRO DO RAMO SNP
+  //    com a SESSÃO VIVA do Card 03 (parcela creditável — LC 123/2006 art. 23
+  //    §1º/§2º c/c LC 214/2025 art. 47 §9º II). Ouros REGRAVADOS CONTRA O MOTOR
+  //    VIVO (v0.0.527): Fator = 1 − parcelaCreditavelPct/100 — NUNCA ICMS 18%
+  //    cheio e NUNCA o fator LP/LR 1,34756098 (que permanece SOMENTE no ramo
+  //    LP/LR, chancelado). Origem do percentual sempre rotulada ("da nota" ×
+  //    "estimativa da tabela") e ecoada em origemFatorDasSessao.
+  // =========================================================================
+  describe('Parte B — Fator do gross-up por dentro do ramo SNP lê a Sessão viva do Card 03', () => {
+    // Sessão canônica da Adri (Card 03, base 42.400, Anexo I 3ª faixa, RBT12 720.000,
+    // efetiva 7,575%): ICMS 33,50%×7,575% = 2,537625 · CBS 15,33%×7,575% = 1,1612475 ·
+    // IBS 0,17%×7,575% = 0,0128775 → parcela creditável 3,71175% (origem: estimativa
+    // da tabela). Fator por dentro = 1 − 3,71175% = 0,9628825.
+    const SESSAO_ADRI_TABELA = {
+      origemRotulo: 'estimativa da tabela' as const,
+      icmsPct: 2.537625,
+      cbsPct: 1.1612475,
+      ibsPct: 0.0128775,
+      irpjCsllCppPct: 3.86325,
+      efetivaPct: 7.575,
+      parcelaCreditavelPct: 3.71175,
+    }
+
+    it('LP × SNP com sessão viva: Fator 0,9628825 · Divisor 0,46314648 · preço 3.201,88 (DAS 242,54 · ICMS fatia 82,46)', () => {
+      const res = calcularMarkupPosColuna({
+        key: 'lp',
+        clienteRegime: 'snp',
+        custoUnitario: 1482.94, // Custo chancelado LP×SNP do Card 03
+        custoHoje: 1413.33,
+        deltaCustoPct: 4.92,
+        comprasLiquidasTotal: 44488.27,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 0,
+        margemLucroEfetiva: 51.9,
+        icmsRateEfetivo: 18.0, // NÃO deve ser usado no ramo SNP!
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+        simplesAnexo: 'anexo_1',
+        simplesRbt12: 720000,
+        percentualDasSessao: SESSAO_ADRI_TABELA,
+      })
+
+      expect(res.isSimples).toBe(true)
+      expect(res.isSimplesHibrido).toBe(false)
+      expect(res.clienteRegime).toBe('snp')
+
+      // PARTE B: Fator por dentro = 1 − parcela creditável da sessão (3,71175%)
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      // NUNCA o fator LP/LR 1,34756098 no ramo SNP
+      expect(res.fatorTributarioEfetivo).not.toBeCloseTo(1.34756098, 6)
+      // Divisor = (1 − (DV 0% + Margem 51,9%)) × Fator = 0,481 × 0,9628825
+      expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
+      // Preço = 1.482,94 / 0,4631464825 = 3.201,88
+      expect(res.precoVendaUnitario).toBe(3201.88)
+      expect(res.totalNotaUnitario).toBe(3201.88)
+
+      // DAS na alíquota efetiva do anexo: 3.201,88 × 7,575% = 242,54
+      expect(res.fatiasDas?.aliquotaTotalPct).toBe(7.575)
+      expect(res.fatiasDas?.dasTotal).toBe(242.54)
+      // Fatias do DAS (frações da tabela): ICMS 34% · CBS 15,33% · IBS 0,17% · Federais 50,50%
+      expect(res.fatiasDas?.icmsValor).toBe(82.46)
+      expect(res.fatiasDas?.cbsValor).toBe(37.18)
+      expect(res.fatiasDas?.ibsValor).toBe(0.41)
+      expect(res.fatiasDas?.federaisValor).toBe(122.48)
+      // ICMS é a fração do DAS — NUNCA 18% do preço (que daria ~576)
+      expect(res.icmsUnitario).toBe(82.46)
+      expect(res.icmsUnitario).toBeLessThan(100)
+      // Sem CBS/IBS por fora no Simples Puro
+      expect(res.cbsUnitario).toBe(0)
+      expect(res.ibsUnitario).toBe(0)
+
+      // Lucro = 3.201,88 − 1.482,94 − 242,54 = 1.476,40
+      expect(res.lucroUnitarioRealizado).toBe(1476.4)
+
+      // Origem do percentual rotulada e ecoada para exibição no card
+      expect(res.origemFatorDasSessao?.origemRotulo).toBe('estimativa da tabela')
+      expect(res.origemFatorDasSessao?.parcelaCreditavelPct).toBe(3.71175)
+    })
+
+    it('LR × SNP com sessão viva: custo 1.396,75 · preço 3.015,78 (DAS 228,45 · ICMS fatia 77,67 · lucro 390,58)', () => {
+      const res = calcularMarkupPosColuna({
+        key: 'lr',
+        clienteRegime: 'snp',
+        custoUnitario: 1396.75, // Custo chancelado LR×SNP (Régua A) do Card 03
+        custoHoje: 1413.33,
+        deltaCustoPct: -1.17,
+        comprasLiquidasTotal: 44488.27,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 0,
+        margemLucroEfetiva: 51.9,
+        icmsRateEfetivo: 18.0,
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+        simplesAnexo: 'anexo_1',
+        simplesRbt12: 720000,
+        percentualDasSessao: SESSAO_ADRI_TABELA,
+      })
+
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
+      // Preço = 1.396,75 / 0,4631464825 = 3.015,78
+      expect(res.precoVendaUnitario).toBe(3015.78)
+      expect(res.totalNotaUnitario).toBe(3015.78)
+
+      // DAS = 3.015,78 × 7,575% = 228,45 · ICMS fatia 34% = 77,67
+      expect(res.fatiasDas?.dasTotal).toBe(228.45)
+      expect(res.fatiasDas?.icmsValor).toBe(77.67)
+      expect(res.fatiasDas?.cbsValor).toBe(35.02)
+      expect(res.fatiasDas?.ibsValor).toBe(0.39)
+      expect(res.fatiasDas?.federaisValor).toBe(115.37)
+
+      // Lucro = 3.015,78 − 1.396,75 − 228,45 = 390,58
+      expect(res.lucroUnitarioRealizado).toBe(390.58)
+    })
+
+    it('SNP × SNP com sessão viva: custo 1.413,33 · preço 3.051,58 (DAS 231,16 · ICMS fatia 78,59 · lucro 407,09)', () => {
+      const res = calcularMarkupPosColuna({
+        key: 'snp',
+        clienteRegime: 'snp',
+        custoUnitario: 1413.33, // Custo chancelado SNP×SNP (zero crédito) do Card 03
+        custoHoje: 1413.33,
+        deltaCustoPct: 0,
+        comprasLiquidasTotal: 44488.27,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 0,
+        margemLucroEfetiva: 51.9,
+        icmsRateEfetivo: 18.0,
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+        simplesAnexo: 'anexo_1',
+        simplesRbt12: 720000,
+        percentualDasSessao: SESSAO_ADRI_TABELA,
+      })
+
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
+      // Preço = 1.413,33 / 0,4631464825 = 3.051,58
+      expect(res.precoVendaUnitario).toBe(3051.58)
+      expect(res.totalNotaUnitario).toBe(3051.58)
+
+      // DAS = 3.051,58 × 7,575% = 231,16 · ICMS fatia 34% = 78,59
+      expect(res.fatiasDas?.dasTotal).toBe(231.16)
+      expect(res.fatiasDas?.icmsValor).toBe(78.59)
+      expect(res.fatiasDas?.cbsValor).toBe(35.44)
+      expect(res.fatiasDas?.ibsValor).toBe(0.39)
+      expect(res.fatiasDas?.federaisValor).toBe(116.74)
+
+      // Lucro = 3.051,58 − 1.413,33 − 231,16 = 407,09
+      expect(res.lucroUnitarioRealizado).toBe(407.09)
+    })
+
+    it('SNH × SNP com sessão viva: custo 1.516,48 · preço 3.274,30 (DAS 248,03 · ICMS fatia 84,33 · lucro 1.509,79)', () => {
+      const res = calcularMarkupPosColuna({
+        key: 'snh',
+        clienteRegime: 'snp',
+        custoUnitario: 1516.48, // Custo chancelado SNH×SNP (destaque vira custo integral)
+        custoHoje: 1413.33,
+        deltaCustoPct: 7.3,
+        comprasLiquidasTotal: 44488.27,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 0,
+        margemLucroEfetiva: 51.9,
+        icmsRateEfetivo: 18.0,
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+        simplesAnexo: 'anexo_1',
+        simplesRbt12: 720000,
+        percentualDasSessao: SESSAO_ADRI_TABELA,
+      })
+
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
+      // Preço = 1.516,48 / 0,4631464825 = 3.274,30
+      expect(res.precoVendaUnitario).toBe(3274.3)
+      expect(res.totalNotaUnitario).toBe(3274.3)
+
+      // DAS = 3.274,30 × 7,575% = 248,03 · ICMS fatia 34% = 84,33
+      expect(res.fatiasDas?.dasTotal).toBe(248.03)
+      expect(res.fatiasDas?.icmsValor).toBe(84.33)
+      expect(res.fatiasDas?.cbsValor).toBe(38.02)
+      expect(res.fatiasDas?.ibsValor).toBe(0.42)
+      expect(res.fatiasDas?.federaisValor).toBe(125.26)
+
+      // Lucro = 3.274,30 − 1.516,48 − 248,03 = 1.509,79
+      expect(res.lucroUnitarioRealizado).toBe(1509.79)
+    })
+
+    it('Origem "da nota": Fator = 1 − 1,98% = 0,9802 (LC 123 art. 23 §1º/§2º) · LP × SNP preço 3.145,31', () => {
+      // Percentuais destacados na nota do fornecedor SN (Adri): ICMS 1,36% · CBS
+      // 0,6132% · IBS 0,0068% → parcela creditável 1,98% total em 2027.
+      const res = calcularMarkupPosColuna({
+        key: 'lp',
+        clienteRegime: 'snp',
+        custoUnitario: 1482.94,
+        custoHoje: 1413.33,
+        deltaCustoPct: 4.92,
+        comprasLiquidasTotal: 44488.27,
+        notaCompraTotal: 44488.27,
+        fatorDvConsolidado: 1.0,
+        somaDvPct: 0,
+        margemLucroEfetiva: 51.9,
+        icmsRateEfetivo: 18.0,
+        cbsRateEfetivo: 10.4,
+        ibsRateEfetivo: 0.1,
+        quantidadeVendidaEfetiva: 24,
+        simplesAnexo: 'anexo_1',
+        simplesRbt12: 180000,
+        percentualDasSessao: {
+          origemRotulo: 'da nota',
+          icmsPct: 1.36,
+          cbsPct: 0.6132,
+          ibsPct: 0.0068,
+          irpjCsllCppPct: 2.02,
+          efetivaPct: 4,
+          parcelaCreditavelPct: 1.98,
+        },
+      })
+
+      // Fator por dentro = 1 − 1,98% = 0,9802 — nunca ICMS 18% nem 1,34756098
+      expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9802, 8)
+      expect(res.fatorTributarioEfetivo).not.toBeCloseTo(1.34756098, 6)
+      // Divisor = 0,481 × 0,9802 = 0,4714762
+      expect(res.divisorPrincipal).toBeCloseTo(0.4714762, 8)
+      // Preço = 1.482,94 / 0,4714762 = 3.145,31
+      expect(res.precoVendaUnitario).toBe(3145.31)
+      expect(res.totalNotaUnitario).toBe(3145.31)
+
+      // DAS = 3.145,31 × 4% = 125,81 · ICMS fatia 34% = 42,78 (nunca 18%)
+      expect(res.fatiasDas?.dasTotal).toBe(125.81)
+      expect(res.icmsUnitario).toBe(42.78)
+      expect(res.icmsUnitario).toBeLessThan(100)
+
+      // Lucro = 3.145,31 − 1.482,94 − 125,81 = 536,56
+      expect(res.lucroUnitarioRealizado).toBe(536.56)
+
+      // Origem "da nota" rotulada e ecoada
+      expect(res.origemFatorDasSessao?.origemRotulo).toBe('da nota')
+      expect(res.origemFatorDasSessao?.parcelaCreditavelPct).toBe(1.98)
+    })
+  })
+
+  // =========================================================================
   // 3. CASO CANÔNICO DA RÉGUA DO PREÇO FINAL (chancela Adri) — R$ 3.519,88
   //    Custo 1.116,09 · DV 7,5% · Margem 35% · CBS 10,4% · IBS 0,1% · ICMS 18%
   // =========================================================================
