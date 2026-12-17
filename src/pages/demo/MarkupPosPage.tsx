@@ -434,12 +434,13 @@ export function MarkupPosPage() {
           ? Math.round(qtdDigitada)
           : quantidadeReferencia
 
-      // PARTE B (chancela Adri): nas 4 células do ramo SNP (cliente SNP × fornecedor
-      // LP/LR/SNP/SNH), o Fator do gross-up por dentro lê os percentuais do DAS da
-      // SESSÃO viva do Card 03 (parcela creditável art. 23), com origem rotulada.
-      // Sem sessão gravada: nada é passado — campos vazios, sem valores exemplo.
+      // ETAPA 1 (chancela Adri): nas células com FORNECEDOR SNP — SNP×LP, SNP×LR,
+      // SNP×SNP e SNP×SNH — o Fator do gross-up por dentro lê os percentuais do
+      // DAS da SESSÃO viva do Card 03 (parcela creditável art. 23), com origem
+      // rotulada. Sem sessão gravada: nada é passado — campos vazios, sem valores
+      // exemplo (regra permanente da Adri).
       const percentualDasSessao =
-        clienteRegime === 'snp' && percentuaisParcelaCreditavelSnp
+        key === 'snp' && percentuaisParcelaCreditavelSnp
           ? {
               origemRotulo: percentuaisParcelaCreditavelSnp.origemRotulo,
               icmsPct: percentuaisParcelaCreditavelSnp.icmsPct,

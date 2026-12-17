@@ -351,9 +351,11 @@ export function calcularMarkupPosColuna(input: MarkupPosColunaInput): MarkupPosC
   const qtdMultiplicador = Math.max(1, quantidadeVendidaEfetiva)
 
   // A regra de precificação na saída é regida pelo CLIENTE do contador:
-  if (clienteRegime === 'snp') {
+  if (clienteRegime === 'snp' || key === 'snp') {
     // =========================================================================
     // CENÁRIO 03: SIMPLES NACIONAL PURO (SNP)
+    // ETAPA 1 (chancela Adri): atende às 4 células com FORNECEDOR SNP —
+    // SNP×LP, SNP×LR, SNP×SNP e SNP×SNH — e as células com cliente SNP.
     // - DAS calculado por dentro com a alíquota do Simples (NUNCA ICMS 18%)
     // - Tudo por dentro do DAS, sem dedução de ICMS da base
     // - Preço = Custo ÷ [divisor aditivo 1 − (DV + Margem) × (1 − alíquota SN)]
