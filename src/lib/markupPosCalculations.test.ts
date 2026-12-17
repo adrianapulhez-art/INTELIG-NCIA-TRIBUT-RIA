@@ -354,6 +354,8 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       })
 
       expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      // NUNCA o fator LP/LR 1,34756098 no ramo SNP
+      expect(res.fatorTributarioEfetivo).not.toBeCloseTo(1.34756098, 6)
       expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
       // Preço = 1.396,75 / 0,4631464825 = 3.015,78
       expect(res.precoVendaUnitario).toBe(3015.78)
@@ -392,6 +394,8 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       })
 
       expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      // NUNCA o fator LP/LR 1,34756098 no ramo SNP
+      expect(res.fatorTributarioEfetivo).not.toBeCloseTo(1.34756098, 6)
       expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
       // Preço = 1.413,33 / 0,4631464825 = 3.051,58
       expect(res.precoVendaUnitario).toBe(3051.58)
@@ -406,6 +410,10 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
 
       // Lucro = 3.051,58 − 1.413,33 − 231,16 = 407,09
       expect(res.lucroUnitarioRealizado).toBe(407.09)
+
+      // Origem do percentual da sessão rotulada e ecoada (anti-regressão)
+      expect(res.origemFatorDasSessao?.origemRotulo).toBe('estimativa da tabela')
+      expect(res.origemFatorDasSessao?.parcelaCreditavelPct).toBe(3.71175)
     })
 
     it('SNH × SNP com sessão viva: custo 1.516,48 · preço 3.274,30 (DAS 248,03 · ICMS fatia 84,33 · lucro 1.509,79)', () => {
@@ -430,6 +438,8 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
       })
 
       expect(res.fatorTributarioEfetivo).toBeCloseTo(0.9628825, 8)
+      // NUNCA o fator LP/LR 1,34756098 no ramo SNP
+      expect(res.fatorTributarioEfetivo).not.toBeCloseTo(1.34756098, 6)
       expect(res.divisorPrincipal).toBeCloseTo(0.4631464825, 8)
       // Preço = 1.516,48 / 0,4631464825 = 3.274,30
       expect(res.precoVendaUnitario).toBe(3274.3)
@@ -444,6 +454,10 @@ describe('Blindagem da Calculadora de Markup Pós EC 132 (2027+) — Reestrutura
 
       // Lucro = 3.274,30 − 1.516,48 − 248,03 = 1.509,79
       expect(res.lucroUnitarioRealizado).toBe(1509.79)
+
+      // Origem do percentual da sessão rotulada e ecoada (anti-regressão)
+      expect(res.origemFatorDasSessao?.origemRotulo).toBe('estimativa da tabela')
+      expect(res.origemFatorDasSessao?.parcelaCreditavelPct).toBe(3.71175)
     })
 
     it('Origem "da nota": Fator = 1 − 1,98% = 0,9802 (LC 123 art. 23 §1º/§2º) · LP × SNP preço 3.145,31', () => {
