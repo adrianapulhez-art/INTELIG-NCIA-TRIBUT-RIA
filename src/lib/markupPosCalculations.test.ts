@@ -13,6 +13,14 @@
  * de ICMS apenas da fração do DAS do fornecedor SN informada na nota
  * (LC 123/2006 art. 23 §1º/§2º c/c LC 214/2025 art. 47 §9º II); PIS/COFINS
  * nunca. Essas travas são invariantes do regime, independentes da régua.
+ *
+ * FECHAMENTO DA CONFERÊNCIA (rodada de 2026-12-17): os ouros das 4 células SNP
+ * (LP/LR/SNP/SNH × SNP) e do teste de origem "da nota" foram CONFERIDOS ao
+ * centavo contra o motor vivo — Fator 0,9628825 (1 − 3,71175%) · Divisor
+ * 0,4631464825 (0,481 × Fator) · alíquota efetiva 7,575% (Anexo I 3ª faixa:
+ * (720.000 × 9,5% − 13.860) ÷ 720.000) · fatias da 1ª faixa 34 / 15,33 / 0,17 /
+ * 50,50. Nenhum remanescente de ICMS 18% ou 1,34756098 como valor aplicado no
+ * ramo SNP/SNH (apenas negações didáticas, intencionais).
  * ============================================================================
  */
 
