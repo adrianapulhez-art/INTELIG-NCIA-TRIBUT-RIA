@@ -58,6 +58,7 @@ import { lerEspelhoComprasCard03, obterPerfilSessaoOuChancela } from '@/lib/leit
 import { carregarConfigSessaoSN } from '@/lib/art12SnCalculations'
 import { getNamespacedKey } from '@/lib/scenarioStorage'
 import { MarkupPosMemoriaResumo } from '@/components/demo/MarkupPosMemoriaCamadas'
+import { MarkupPosPassosMemoria } from '@/components/demo/MarkupPosMemoriaPassos'
 import {
   Accordion,
   AccordionContent,
@@ -1476,7 +1477,8 @@ export function MarkupPosPage() {
                     Cliente {clienteMetaAtiva.sigla} (Vigência 2027+)
                   </DialogTitle>
                   <DialogDescription className="text-xs text-slate-500">
-                    Resumo no topo; passo a passo, fechamento e fundamentação legal em camadas
+                    Resumo no topo; passo a passo na linha de raciocínio do markup (fórmula
+                    primeiro), tabela linha a linha, fechamento e fundamentação legal em camadas
                     recolhíveis — nenhuma informação foi retirada.
                   </DialogDescription>
                 </div>
@@ -1528,7 +1530,37 @@ export function MarkupPosPage() {
                 {/* CAMADA 2 — DETALHES EM SEÇÕES RECOLHÍVEIS (pedido Adri): mesmo conteúdo,
                     mesmos valores, apenas organizado em camadas que só expandem ao clique. */}
                 <Accordion type="multiple" className="space-y-2">
-                  {/* Camada A — Passo a passo linha a linha (tabela completa) */}
+                  {/* Camada A — PASSO A PASSO "FÓRMULA PRIMEIRO" (modelo do print da Adri):
+                      cada passo abre com a fórmula em destaque (fração estilizada) e a
+                      explicação didática vem abaixo dela. Mesmos valores do motor. */}
+                  <AccordionItem
+                    value="passo-a-passo-formula"
+                    className="border border-slate-200 rounded-xl px-3 bg-white"
+                  >
+                    <AccordionTrigger className="text-xs font-bold text-[#261502] hover:no-underline py-3">
+                      Ver passo a passo (fórmula primeiro, modelo didático)
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-1 pb-3">
+                      <MarkupPosPassosMemoria
+                        item={itemMemoriaAtivo}
+                        margemAtivaPct={
+                          itemMemoriaAtivo.margemInputPct ??
+                          margemPorCard[itemMemoriaAtivo.key] ??
+                          margemReferencia
+                        }
+                        somaDvPctAtiva={itemMemoriaAtivo.somaDvPct ?? somaDvPct}
+                        linhasReguaSnp={memoriaReguaSnp?.linhas}
+                        creditoUnReguaSnp={memoriaReguaSnp?.creditoUn}
+                        qtdCompraReguaSnp={memoriaReguaSnp?.qtdCompra}
+                        icmsRateEfetivo={icmsRateEfetivo}
+                        cbsRateEfetivo={cbsRateEfetivo}
+                        ibsRateEfetivo={ibsRateEfetivo}
+                        despesasVariaveis={despesasVariaveis}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* Camada B — Passo a passo linha a linha (tabela completa) */}
                   <AccordionItem
                     value="passo-a-passo"
                     className="border border-slate-200 rounded-xl px-3 bg-white"

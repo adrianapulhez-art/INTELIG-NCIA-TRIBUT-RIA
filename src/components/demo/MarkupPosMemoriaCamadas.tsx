@@ -1,14 +1,15 @@
 import { Layers } from 'lucide-react'
 import { formatBRL } from '@/lib/taxCalculations'
 import type { MarkupPosColunaResultado } from '@/lib/markupPosCalculations'
+import { ValorCaixa, Fracao } from '@/components/demo/MarkupPosMemoriaPassos'
 
 /**
  * CAMADA 1 DA MEMÓRIA DE CÁLCULO — RESUMO ENXUTO (pedido Adri)
  *
- * Sempre visível no topo do modal: custo → divisor → preço final, com os
- * valores que a página já exibe (mesmo MarkupPosColunaResultado do motor vivo).
- * Os detalhes (fundamentação, tabela completa, fechamento) ficam nas camadas
- * recolhíveis da página — nada aqui recalcula nada.
+ * Sempre visível no topo do modal, agora no MODELO FÓRMULA-PRIMEIRO do print
+ * (v0.0.537): cada passo abre com a fórmula em destaque e a explicação curta
+ * vem abaixo. Mesmo MarkupPosColunaResultado do motor vivo — zero recálculo.
+ * Os detalhes ficam nas camadas recolhíveis da página.
  */
 
 interface MarkupPosMemoriaResumoProps {
@@ -21,7 +22,16 @@ interface MarkupPosMemoriaResumoProps {
   qtdCompraReguaSnp?: number
 }
 
+const fator8 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 8 })
 const pctBr = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
+
+interface PassoResumo {
+  numero: string
+  titulo: string
+  formula: React.ReactNode
+  explicacao: React.ReactNode
+  forte?: boolean
+}
 
 export function MarkupPosMemoriaResumo({
   item,
@@ -34,116 +44,275 @@ export function MarkupPosMemoriaResumo({
   const isClienteLpLr = item.clienteRegime === 'lp' || item.clienteRegime === 'lr'
   const isSnhCliente = item.clienteRegime === 'snh'
 
-  const linhas: { rotulo: string; detalhe: string; valor: string; forte?: boolean }[] = []
+  const passos: PassoResumo[] = []
 
   // Composição do custo quando o fornecedor é SNP (régua do espelho do motor)
   if (linhasReguaSnp) {
     for (const linha of linhasReguaSnp) {
-      linhas.push({
-        rotulo: linha.label,
-        detalhe: 'Composição do custo — espelho do motor (Card 03)',
-        valor: formatBRL(linha.valor),
+      passos.push({
+        numero: '0',
+        titulo: linha.label,
+        formula: (
+          <>
+            <span>{linha.label}</span>
+            {' = '}
+            <ValorCaixa>{formatBRL(linha.valor)}</ValorCaixa>
+          </>
+        ),
+        explicacao: <>Espelho do motor (Card 03 Compras) — sem recálculo.</>,
       })
     }
     if (creditoUnReguaSnp !== undefined) {
-      linhas.push({
-        rotulo: '(−) Crédito por unidade',
-        detalhe: `Parcela creditável ÷ ${qtdCompraReguaSnp ?? '—'} un. da compra`,
-        valor: formatBRL(creditoUnReguaSnp),
+      passos.push({
+        numero: '0',
+        titulo: '(−) Crédito por unidade',
+        formula: (
+          <>
+            <span>Crédito = Parcela creditável ÷ {qtdCompraReguaSnp ?? '—'} un.</span>
+            {' = '}
+            <ValorCaixa>{formatBRL(creditoUnReguaSnp)}</ValorCaixa>
+          </>
+        ),
+        explicacao: <>Mesmo valor do Card 03 da Calculadora de Compras.</>,
       })
     }
   }
 
-  linhas.push({
-    rotulo: '1. Custo',
-    detalhe: 'Lido do Card 03 da Calculadora de Compras',
-    valor: formatBRL(item.custoUnitario),
-    forte: true,
-  })
-
   if (isClienteLpLr) {
-    linhas.push(
+    passos.push(
       {
-        rotulo: '2. Divisor',
-        detalhe: `1 − (DV ${pctBr(somaDvPctAtiva)} + Margem ${pctBr(margemAtivaPct)}) × Fator ${item.fatorTributarioEfetivo.toFixed(4)}`,
-        valor: item.divisorPrincipal.toFixed(6),
+        numero: '1',
+        titulo: 'Fator que transforma a base limpa em preço final',
+        formula: (
+          <>
+            <span>Fator =</span>
+            <Fracao num="1 + CBS + IBS" den="1 − ICMS" />
+            <span>= {fator8(item.fatorTributarioEfetivo)}</span>
+          </>
+        ),
+        explicacao: (
+          <>
+            R$ 1,00 de base limpa gera R$ {fator8(item.fatorTributarioEfetivo)} de preço final —
+            ICMS por dentro, CBS/IBS por fora.
+          </>
+        ),
       },
       {
-        rotulo: '3. Preço final',
-        detalhe: 'Custo ÷ Divisor, com gross-up do ICMS por dentro',
-        valor: formatBRL(item.precoVendaUnitario),
+        numero: '2',
+        titulo: 'Divisor da base limpa',
+        formula: (
+          <>
+            <span>
+              Divisor = 1 − ({pctBr(somaDvPctAtiva)} + {pctBr(margemAtivaPct)}) ×{' '}
+              {fator8(item.fatorTributarioEfetivo)} = {fator8(item.divisorPrincipal)}
+            </span>
+          </>
+        ),
+        explicacao: <>DV e margem incidem sobre o preço final (modelo agente).</>,
+      },
+      {
+        numero: '3',
+        titulo: 'Base limpa (base de cálculo do IBS/CBS)',
+        formula: (
+          <>
+            <span>Base limpa =</span>
+            <Fracao num="Custo líquido" den="Divisor da base limpa" />
+            <span>
+              ≈ <ValorCaixa>{formatBRL(item.baseCalculoIbsCbs)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>O custo dividido pelo divisor revela quanto da venda cobre a mercadoria.</>,
+      },
+      {
+        numero: '4',
+        titulo: 'Preço final',
+        formula: (
+          <>
+            <span>
+              Preço final = Base limpa × Fator ≈{' '}
+              <ValorCaixa>{formatBRL(item.precoVendaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Custo {formatBRL(item.custoUnitario)} lido do Card 03 Compras.</>,
         forte: true,
       },
       {
-        rotulo: 'Nota fiscal',
-        detalhe: 'Total cobrado do cliente (CBS e IBS destacados por fora)',
-        valor: formatBRL(item.totalNotaUnitario),
+        numero: '5',
+        titulo: 'Nota fiscal',
+        formula: (
+          <>
+            <span>
+              Nota fiscal = <ValorCaixa>{formatBRL(item.totalNotaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Total cobrado do cliente (CBS e IBS destacados por fora).</>,
       },
     )
   } else if (isSnhCliente) {
-    linhas.push(
+    const das = item.fatiasDas
+    passos.push(
       {
-        rotulo: '2. Divisor SNH',
-        detalhe: `[1 − (DV ${pctBr(somaDvPctAtiva)} + Margem ${pctBr(margemAtivaPct)})] × Fator por dentro do DAS híbrido = ${item.divisorPrincipal.toFixed(6)}`,
-        valor: item.divisorPrincipal.toFixed(6),
+        numero: '1',
+        titulo: 'Fator por dentro do DAS híbrido',
+        formula: (
+          <>
+            <span>
+              Fator = 1 − {pctBr(das?.aliquotaTotalPct ?? 0)} ={' '}
+              {fator8(item.fatorTributarioEfetivo)}
+            </span>
+          </>
+        ),
+        explicacao: <>DAS por dentro só com ICMS + federais; CBS e IBS ficam por fora.</>,
       },
       {
-        rotulo: '3. Base CBS/IBS',
-        detalhe: 'Preço − ICMS do DAS (LC 214/2025, art. 12, §2º, V)',
-        valor: formatBRL(item.baseCalculoIbsCbs),
+        numero: '2',
+        titulo: 'Divisor da base',
+        formula: (
+          <>
+            <span>
+              Divisor = [1 − ({pctBr(somaDvPctAtiva)} + {pctBr(margemAtivaPct)})] ×{' '}
+              {fator8(item.fatorTributarioEfetivo)} = {fator8(item.divisorPrincipal)}
+            </span>
+          </>
+        ),
+        explicacao: <>DV e margem incidem sobre o preço final.</>,
       },
       {
-        rotulo: '4. Preço final',
-        detalhe: 'Custo ÷ Divisor, com DAS híbrido por dentro',
-        valor: formatBRL(item.precoVendaUnitario),
+        numero: '3',
+        titulo: 'Preço final',
+        formula: (
+          <>
+            <span>Preço final =</span>
+            <Fracao num="Custo" den="Divisor" />
+            <span>
+              ≈ <ValorCaixa>{formatBRL(item.precoVendaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Custo {formatBRL(item.custoUnitario)} lido do Card 03 Compras.</>,
         forte: true,
       },
       {
-        rotulo: 'Nota fiscal',
-        detalhe: 'Preço + CBS por fora + IBS por fora',
-        valor: formatBRL(item.totalNotaUnitario),
+        numero: '4',
+        titulo: 'Base CBS/IBS (preço sem o ICMS do DAS)',
+        formula: (
+          <>
+            <span>
+              Base IBS/CBS = {formatBRL(item.precoVendaUnitario)} − {formatBRL(das?.icmsValor ?? 0)}{' '}
+              = <ValorCaixa>{formatBRL(item.baseCalculoIbsCbs)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>O IBS e a CBS incidem sobre a base limpa de ICMS.</>,
+      },
+      {
+        numero: '5',
+        titulo: 'Nota fiscal',
+        formula: (
+          <>
+            <span>
+              Nota fiscal = <ValorCaixa>{formatBRL(item.totalNotaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Preço + CBS por fora + IBS por fora.</>,
       },
     )
   } else {
-    linhas.push(
+    const das = item.fatiasDas
+    passos.push(
       {
-        rotulo: '2. Divisor SNP',
-        detalhe: `[1 − (DV ${pctBr(somaDvPctAtiva)} + Margem ${pctBr(margemAtivaPct)})] × Fator por dentro do Simples = ${item.divisorPrincipal.toFixed(6)}`,
-        valor: item.divisorPrincipal.toFixed(6),
+        numero: '1',
+        titulo: 'Fator por dentro do DAS do Simples',
+        formula: (
+          <>
+            <span>
+              Fator = 1 − {pctBr(das?.aliquotaTotalPct ?? 0)} ={' '}
+              {fator8(item.fatorTributarioEfetivo)}
+            </span>
+          </>
+        ),
+        explicacao: <>DAS unificado — nunca a alíquota cheia de ICMS (18%).</>,
       },
       {
-        rotulo: '3. Preço final',
-        detalhe: 'Custo ÷ Divisor, com DAS por dentro (LC 123/2006, art. 18)',
-        valor: formatBRL(item.precoVendaUnitario),
+        numero: '2',
+        titulo: 'Divisor da base',
+        formula: (
+          <>
+            <span>
+              Divisor = [1 − ({pctBr(somaDvPctAtiva)} + {pctBr(margemAtivaPct)})] ×{' '}
+              {fator8(item.fatorTributarioEfetivo)} = {fator8(item.divisorPrincipal)}
+            </span>
+          </>
+        ),
+        explicacao: <>DV e margem incidem sobre o preço final.</>,
+      },
+      {
+        numero: '3',
+        titulo: 'Preço final',
+        formula: (
+          <>
+            <span>Preço final =</span>
+            <Fracao num="Custo" den="Divisor" />
+            <span>
+              ≈ <ValorCaixa>{formatBRL(item.precoVendaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Custo {formatBRL(item.custoUnitario)} lido do Card 03 Compras.</>,
         forte: true,
       },
       {
-        rotulo: 'Nota fiscal',
-        detalhe: 'Total cobrado do cliente (DAS unificado por dentro)',
-        valor: formatBRL(item.totalNotaUnitario),
+        numero: '4',
+        titulo: 'DAS sobre o preço final',
+        formula: (
+          <>
+            <span>
+              DAS = {formatBRL(item.precoVendaUnitario)} × {pctBr(das?.aliquotaTotalPct ?? 0)} ={' '}
+              <ValorCaixa>{formatBRL(das?.dasTotal ?? 0)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Recolhimento unificado no DAS (LC 123/2006, art. 18).</>,
+      },
+      {
+        numero: '5',
+        titulo: 'Nota fiscal',
+        formula: (
+          <>
+            <span>
+              Nota fiscal = <ValorCaixa>{formatBRL(item.totalNotaUnitario)}</ValorCaixa>
+            </span>
+          </>
+        ),
+        explicacao: <>Total cobrado do cliente (DAS unificado por dentro).</>,
       },
     )
   }
 
   return (
-    <div className="rounded-xl border border-[#b87c14]/50 bg-[#fff9eb]/70 p-3">
+    <div className="rounded-xl border border-[#b87c14]/50 bg-[#fff9eb]/70 p-3 font-mono">
       <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#261502] mb-2">
         <Layers className="w-3.5 h-3.5 text-[#b87c14]" />
-        <span>Resumo — Custo → Divisor → Preço final</span>
+        <span>Resumo — linha de raciocínio do markup (fórmula primeiro)</span>
       </div>
-      <table className="w-full border-collapse text-left text-xs">
-        <tbody className="text-slate-800">
-          {linhas.map((l, i) => (
-            <tr key={i} className={l.forte ? 'font-semibold text-[#261502]' : ''}>
-              <td className="py-1 pr-2 align-top w-1/3">{l.rotulo}</td>
-              <td className="py-1 pr-2 align-top text-slate-600 text-[11px]">{l.detalhe}</td>
-              <td className="py-1 align-top text-right font-mono font-bold whitespace-nowrap">
-                {l.valor}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="divide-y divide-amber-900/10">
+        {passos.map((p, i) => (
+          <div key={i} className="py-1.5">
+            <p className={`text-[11px] font-bold ${p.forte ? 'text-[#261502]' : 'text-slate-700'}`}>
+              {p.numero === '0' ? '' : `${p.numero}. `}
+              {p.titulo}
+            </p>
+            <div className="my-0.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-center text-[11px] text-slate-900">
+              {p.formula}
+            </div>
+            <p className="text-[10px] leading-snug text-slate-600">{p.explicacao}</p>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
