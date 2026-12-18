@@ -170,25 +170,6 @@ export interface MarkupPosColunaInput {
   simplesRbt12?: number
   effectiveSimplesRbt12?: number
   custoInfo?: CustoCard03Resultado
-  /** PARTE B: percentuais do DAS da Sessão SN (Card 03) para o Fator por dentro do ramo SN */
-  percentualDasSessao?: PercentualDasSessao
-}
-
-/**
- * PARTE B (chancela Adri) — percentuais do DAS da SESSÃO viva do Card 03 Compras
- * (parcela creditável do card "Custo de Aquisição com Parcela Creditável — art. 23
- * LC 123 §1º/§2º"). Quando presente, o Fator do gross-up por dentro do ramo SN usa
- * a PARCELA CREDITÁVEL da sessão — NUNCA o ICMS 18% cheio, NUNCA o fator LP/LR
- * 1,34756098 (LC 214/2025 art. 47 §9º II).
- */
-export interface PercentualDasSessao {
-  origemRotulo: 'da nota' | 'estimativa da tabela'
-  icmsPct: number
-  cbsPct: number
-  ibsPct: number
-  irpjCsllCppPct: number
-  efetivaPct: number
-  parcelaCreditavelPct: number
 }
 
 export interface FatiasDasDetalhe {
@@ -274,7 +255,9 @@ const pctBr = (v: number) => `${v.toFixed(2).replace('.', ',')}%`
  * - SNH: Simples Nacional Híbrido — DAS híbrido por dentro (ICMS + federais), CBS/IBS por fora sobre base limpa de ICMS.
  *
  * Régua do PREÇO FINAL em duas camadas (chancela Adri — LC 214/2025 art. 12 §2º I/V + RC Sefaz-SP
- * 32303/2025 e 32931/2026):
+ * 32303/2025 e 32931/2026), para o CLIENTE LP/LR. Para o CLIENTE SNP/SNH, a régua é a do
+ * próprio Simples Nacional (DAS por dentro), conforme decisão da Adri pós-equívoco:
+ * o markup é calculado pela régua do ADQUIRENTE.
  * - CAMADA 1 · Fator tributário = (1 + CBS + IBS) ÷ (1 − ICMS) — CBS/IBS por fora da própria base
  *   (art. 12 §2º I) e ICMS por fora da base do IBS/CBS (art. 12 §2º V), mas CBS/IBS compõem a base
  *   do ICMS por dentro a partir de 2027 (RC 32.931/2025; LC 87/1996 art. 13 §1º I).
