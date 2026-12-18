@@ -57,6 +57,13 @@ import { lerEspelhoComprasCard03, obterPerfilSessaoOuChancela } from '@/lib/leit
 // sessão gravada (regra Adri — sem valores exemplo pré-preenchidos).
 import { carregarConfigSessaoSN } from '@/lib/art12SnCalculations'
 import { getNamespacedKey } from '@/lib/scenarioStorage'
+import { MarkupPosMemoriaResumo } from '@/components/demo/MarkupPosMemoriaCamadas'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 
 /** Constantes de referência chanceladas pela Adri (proteção de ouro) */
 export const REFERENCIAS_MARKUP_POS = {
@@ -1468,9 +1475,9 @@ export function MarkupPosPage() {
                     Memória de Cálculo Completa — Fornecedor {itemMemoriaAtivo?.meta.sigla} ×
                     Cliente {clienteMetaAtiva.sigla} (Vigência 2027+)
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 font-mono">
-                    Abertura em 12 blocos — markup aditivo sem tributos, CBS/IBS por fora e ICMS por
-                    último (LC 214/2025 art. 12 §2º I e V; RC Sefaz-SP 32303/2025 e 32931/2026)
+                  <DialogDescription className="text-xs text-slate-500">
+                    Resumo no topo; passo a passo, fechamento e fundamentação legal em camadas
+                    recolhíveis — nenhuma informação foi retirada.
                   </DialogDescription>
                 </div>
               </div>
@@ -1478,6 +1485,20 @@ export function MarkupPosPage() {
 
             {itemMemoriaAtivo && (
               <div className="space-y-4 pt-2 font-mono text-xs">
+                {/* CAMADA 1 — RESUMO ENXUTO, SEMPRE VISÍVEL (pedido Adri) */}
+                <MarkupPosMemoriaResumo
+                  item={itemMemoriaAtivo}
+                  margemAtivaPct={
+                    itemMemoriaAtivo.margemInputPct ??
+                    margemPorCard[itemMemoriaAtivo.key] ??
+                    margemReferencia
+                  }
+                  somaDvPctAtiva={itemMemoriaAtivo.somaDvPct ?? somaDvPct}
+                  linhasReguaSnp={memoriaReguaSnp?.linhas}
+                  creditoUnReguaSnp={memoriaReguaSnp?.creditoUn}
+                  qtdCompraReguaSnp={memoriaReguaSnp?.qtdCompra}
+                />
+
                 {/* Resumo do Cenário */}
                 <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1504,655 +1525,718 @@ export function MarkupPosPage() {
                   </div>
                 </div>
 
-                {/* Tabela de Passos Linha a Linha */}
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full border-collapse text-left">
-                    <thead className="bg-[#261502] text-amber-200 text-[11px] uppercase tracking-wider">
-                      <tr>
-                        <th className="py-2.5 px-3">Passo</th>
-                        <th className="py-2.5 px-3">Etapa / Linha</th>
-                        <th className="py-2.5 px-3">Fundamentação Legal & Fórmula</th>
-                        <th className="py-2.5 px-3 text-right">Valor / Fator</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-slate-800">
-                      {/* Passo 0: Custo do Card 03 da Compras */}
-                      <tr className="bg-amber-50/40 font-bold text-[#261502]">
-                        <td className="py-2 px-3">0º</td>
-                        <td className="py-2 px-3">Custo de Aquisição (Card 03 Compras)</td>
-                        <td className="py-2 px-3 text-slate-600 font-normal">
-                          {itemMemoriaAtivo.custoInfo?.fundamentoLegal ??
-                            'Lido diretamente do Card 03 da Calculadora de Compras Pós Reforma'}
-                        </td>
-                        <td className="py-2 px-3 text-right">
-                          {formatBRL(itemMemoriaAtivo.custoUnitario)}
-                        </td>
-                      </tr>
-
-                      {/* RÉGUA CHANCELA ADRI — Célula LP × SNP: memória do custo vem do espelho do motor (Card 03) */}
-                      {memoriaReguaSnp &&
-                        memoriaReguaSnp.linhas.map((linha, idx) => (
-                          <tr
-                            key={`regua-snp-${idx}`}
-                            className={
-                              linha.destaque
-                                ? 'bg-amber-50/60 font-semibold text-[#261502]'
-                                : 'text-slate-600 text-[11px]'
-                            }
-                          >
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">0.{idx + 1}</td>
-                            <td className="py-1.5 px-3">{linha.label}</td>
-                            <td className="py-1.5 px-3 text-slate-500 text-[11px]">
-                              {linha.formula}
-                              {linha.fundamento ? ` — ${linha.fundamento}` : ''}
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono">
-                              {formatBRL(linha.valor)}
-                            </td>
-                          </tr>
-                        ))}
-                      {memoriaReguaSnp && (
-                        <tr className="text-slate-600 text-[11px]">
-                          <td className="py-1.5 px-3 text-slate-400 pl-6">
-                            0.{memoriaReguaSnp.linhas.length + 1}
-                          </td>
-                          <td className="py-1.5 px-3">(÷) Crédito por unidade</td>
-                          <td className="py-1.5 px-3 text-slate-500">
-                            Parcela creditável ({formatBRL(memoriaReguaSnp.parcela)}) ÷{' '}
-                            {memoriaReguaSnp.qtdCompra} un. da compra — mesmo valor do Card 03
-                          </td>
-                          <td className="py-1.5 px-3 text-right font-mono font-semibold text-emerald-800">
-                            {formatBRL(memoriaReguaSnp.creditoUn)}
-                          </td>
-                        </tr>
-                      )}
-
-                      {/* BLOCO 1 — Markup divisor aditivo sem tributos (chancela Adri) */}
-                      <tr className="bg-slate-50">
-                        <td className="py-2 px-3 font-bold text-[#261502]">1º</td>
-                        <td className="py-2 px-3 font-semibold text-slate-800">
-                          {itemMemoriaAtivo.isSimples
-                            ? itemMemoriaAtivo.isSimplesHibrido
-                              ? 'Markup Divisor Aditivo + Fator por dentro do Simples (SN Híbrido)'
-                              : 'Markup Divisor Aditivo + Fator por dentro do Simples (SN Puro)'
-                            : 'Markup Divisor Aditivo da Operação (sem tributos)'}
-                        </td>
-                        <td className="py-2 px-3 text-slate-600 text-[11px]">
-                          {(() => {
-                            const margemCardAtivo =
-                              itemMemoriaAtivo.margemInputPct ??
-                              margemPorCard[itemMemoriaAtivo.key] ??
-                              margemReferencia
-                            const somaDvPctAtiva = itemMemoriaAtivo.somaDvPct ?? somaDvPct
-                            return itemMemoriaAtivo.isSimples ? (
-                              <>
-                                <strong>LC 123/2006 c/c LC 214/2025:</strong> Empresa do Simples
-                                Nacional não usa ICMS 18% cheia. Markup divisor aditivo sem tributos
-                                (nenhum tributo dentro do divisor). O Fator por dentro usa a
-                                alíquota efetiva do anexo do Simples.
-                                <br />
-                                Camada 2 — Divisor = [1 − (DV {formatPercentBR(somaDvPctAtiva)} +{' '}
-                                Margem {formatPercentBR(margemCardAtivo)})] × Fator por dentro do
-                                Simples = {itemMemoriaAtivo.divisorSemIcms.toFixed(8)} ×{' '}
-                                {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)} ={' '}
-                                {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}.
-                              </>
-                            ) : (
-                              <>
-                                <strong>LC 214/2025, art. 12, caput e §2º:</strong> Divisor aditivo
-                                sem tributos (PIS/COFINS extintos em 2027; ICMS entra por último no
-                                gross-up). DV e a Margem incidem sobre o PREÇO FINAL — o Fator
-                                converte a soma dos percentuais para a proporção equivalente sobre a
-                                base limpa.
-                                <br />
-                                Divisor = 1 − (DV {formatPercentBR(somaDvPctAtiva)} + Margem{' '}
-                                {formatPercentBR(margemCardAtivo)}) × Fator{' '}
-                                {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)} ={' '}
-                                {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}.
-                              </>
-                            )
-                          })()}
-                        </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
-                          {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
-                        </td>
-                      </tr>
-
-                      {/* Linhas de DV */}
-                      {despesasVariaveis.map((dv, idx) => {
-                        const aliq = dv.aliquota ?? 0
-                        return (
-                          <tr key={dv.id} className="text-slate-600 text-[11px]">
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">1.{idx + 1}</td>
-                            <td className="py-1.5 px-3">DV: {dv.descricao || 'Despesa'}</td>
-                            <td className="py-1.5 px-3 text-slate-500">
-                              Componente aditivo do divisor: {formatPercentBR(aliq)} —{' '}
-                              {itemMemoriaAtivo.isSimples
-                                ? 'entra no fator [1 − (DV + Margem)] multiplicado pelo Fator por dentro do Simples (incidência sobre o preço final)'
-                                : 'entra na soma 1 − (DV + Margem) × Fator (incidência sobre o preço final)'}
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono">
-                              {formatBRL(
-                                roundHalfUp(itemMemoriaAtivo.precoVendaUnitario * (aliq / 100), 2),
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
-
-                      {/* CLIENTE SIMPLES NACIONAL PURO (SNP) — régua do ADQUIRENTE (decisão Adri) */}
-                      {itemMemoriaAtivo.clienteRegime === 'snp' && (
-                        <>
-                          <tr className="bg-amber-50/70 font-semibold text-slate-900">
-                            <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
-                            <td className="py-2 px-3">Preço de Venda Unitário P</td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              Custo de Aquisição ÷ Divisor do Simples Puro (tudo por dentro).
-                              <br />
-                              Fórmula: {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
-                              {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
-                            </td>
-                          </tr>
-
-                          <tr className="bg-slate-50">
-                            <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              DAS do Simples Puro (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 4)}
-                              %)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 123/2006, art. 18:</strong> Recolhimento unificado no DAS
-                              sem alíquota cheia (sem ICMS 18%).
-                              <br />
-                              Preço {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} ×{' '}
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 4)}%
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)}
-                            </td>
-                          </tr>
-
-                          <tr className="text-slate-600 text-[11px]">
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">3.1</td>
-                            <td className="py-1.5 px-3">
-                              Fatia ICMS no DAS (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.icmsPct ?? 34, 1)})
-                            </td>
-                            <td className="py-1.5 px-3 text-slate-500">
-                              Parcela de ICMS unificada no DAS (art. 23 LC 123)
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono font-semibold">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.icmsValor ?? 0)}
-                            </td>
-                          </tr>
-                          <tr className="text-slate-600 text-[11px]">
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">3.2</td>
-                            <td className="py-1.5 px-3">
-                              Fatia CBS no DAS (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.cbsPct ?? 15.33, 2)})
-                            </td>
-                            <td className="py-1.5 px-3 text-slate-500">
-                              Parcela federal unificada da CBS no DAS (transição 2027)
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono font-semibold text-[#b87c14]">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.cbsValor ?? 0)}
-                            </td>
-                          </tr>
-                          <tr className="text-slate-600 text-[11px]">
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">3.3</td>
-                            <td className="py-1.5 px-3">
-                              Fatia IBS no DAS (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.ibsPct ?? 0.17, 2)})
-                            </td>
-                            <td className="py-1.5 px-3 text-slate-500">
-                              Parcela estadual/municipal unificada do IBS no DAS (transição 2027)
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono font-semibold text-emerald-800">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.ibsValor ?? 0)}
-                            </td>
-                          </tr>
-                          <tr className="text-slate-600 text-[11px]">
-                            <td className="py-1.5 px-3 text-slate-400 pl-6">3.4</td>
-                            <td className="py-1.5 px-3">
-                              Fatia Federais IRPJ/CSLL/CPP (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.federaisPct ?? 50.5, 2)})
-                            </td>
-                            <td className="py-1.5 px-3 text-slate-500">
-                              Tributos federais unificados no DAS
-                            </td>
-                            <td className="py-1.5 px-3 text-right font-mono font-semibold">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.federaisValor ?? 0)}
-                            </td>
-                          </tr>
-                        </>
-                      )}
-
-                      {/* CLIENTE SIMPLES NACIONAL HÍBRIDO (SNH) — régua do ADQUIRENTE (decisão Adri) */}
-                      {itemMemoriaAtivo.clienteRegime === 'snh' && (
-                        <>
-                          <tr className="bg-amber-50/70 font-semibold text-slate-900">
-                            <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
-                            <td className="py-2 px-3">Preço Unitário Base P</td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              Custo de Aquisição ÷ Divisor SNH (com DAS híbrido por dentro).
-                              <br />
-                              Fórmula: {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
-                              {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
-                            </td>
-                          </tr>
-
-                          <tr className="bg-slate-50">
-                            <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              DAS Híbrido por Dentro (
-                              {formatPercentBR(
-                                itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 3.38,
-                              )}
-                              %)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              Apenas ICMS (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.icmsPct ?? 34, 1)}) +
-                              Federais (
-                              {formatPercentBR(itemMemoriaAtivo.fatiasDas?.federaisPct ?? 50.5, 2)}
-                              ). CBS e IBS por fora (art. 41 LC 214).
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)}
-                            </td>
-                          </tr>
-
-                          <tr className="bg-amber-50/50">
-                            <td className="py-2 px-3 font-bold text-[#261502]">4º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              Base de Cálculo CBS / IBS (Sem ICMS)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 214/2025, art. 12, §2º, V:</strong> o IBS e a CBS incidem
-                              sobre a base limpa (fora ficam o ICMS e os próprios IBS/CBS). Preço P
-                              − ICMS do DAS = {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} −{' '}
-                              {formatBRL(itemMemoriaAtivo.fatiasDas?.icmsValor ?? 0)}
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
-                            </td>
-                          </tr>
-
+                {/* CAMADA 2 — DETALHES EM SEÇÕES RECOLHÍVEIS (pedido Adri): mesmo conteúdo,
+                    mesmos valores, apenas organizado em camadas que só expandem ao clique. */}
+                <Accordion type="multiple" className="space-y-2">
+                  {/* Camada A — Passo a passo linha a linha (tabela completa) */}
+                  <AccordionItem
+                    value="passo-a-passo"
+                    className="border border-slate-200 rounded-xl px-3 bg-white"
+                  >
+                    <AccordionTrigger className="text-xs font-bold text-[#261502] hover:no-underline py-3">
+                      Ver passo a passo completo (linha a linha)
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-1 pb-3">
+                      <table className="w-full border-collapse text-left">
+                        <thead className="bg-[#261502] text-amber-200 text-[11px] uppercase tracking-wider">
                           <tr>
-                            <td className="py-2 px-3 font-bold text-[#261502]">5º</td>
+                            <th className="py-2.5 px-3">Passo</th>
+                            <th className="py-2.5 px-3">Etapa / Linha</th>
+                            <th className="py-2.5 px-3">Fundamentação Legal & Fórmula</th>
+                            <th className="py-2.5 px-3 text-right">Valor / Fator</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 text-slate-800">
+                          {/* Passo 0: Custo do Card 03 da Compras */}
+                          <tr className="bg-amber-50/40 font-bold text-[#261502]">
+                            <td className="py-2 px-3">0º</td>
+                            <td className="py-2 px-3">Custo de Aquisição (Card 03 Compras)</td>
+                            <td className="py-2 px-3 text-slate-600 font-normal">
+                              {itemMemoriaAtivo.custoInfo?.fundamentoLegal ??
+                                'Lido diretamente do Card 03 da Calculadora de Compras Pós Reforma'}
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              {formatBRL(itemMemoriaAtivo.custoUnitario)}
+                            </td>
+                          </tr>
+
+                          {/* RÉGUA CHANCELA ADRI — Célula LP × SNP: memória do custo vem do espelho do motor (Card 03) */}
+                          {memoriaReguaSnp &&
+                            memoriaReguaSnp.linhas.map((linha, idx) => (
+                              <tr
+                                key={`regua-snp-${idx}`}
+                                className={
+                                  linha.destaque
+                                    ? 'bg-amber-50/60 font-semibold text-[#261502]'
+                                    : 'text-slate-600 text-[11px]'
+                                }
+                              >
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">0.{idx + 1}</td>
+                                <td className="py-1.5 px-3">{linha.label}</td>
+                                <td className="py-1.5 px-3 text-slate-500 text-[11px]">
+                                  {linha.formula}
+                                  {linha.fundamento ? ` — ${linha.fundamento}` : ''}
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono">
+                                  {formatBRL(linha.valor)}
+                                </td>
+                              </tr>
+                            ))}
+                          {memoriaReguaSnp && (
+                            <tr className="text-slate-600 text-[11px]">
+                              <td className="py-1.5 px-3 text-slate-400 pl-6">
+                                0.{memoriaReguaSnp.linhas.length + 1}
+                              </td>
+                              <td className="py-1.5 px-3">(÷) Crédito por unidade</td>
+                              <td className="py-1.5 px-3 text-slate-500">
+                                Parcela creditável ({formatBRL(memoriaReguaSnp.parcela)}) ÷{' '}
+                                {memoriaReguaSnp.qtdCompra} un. da compra — mesmo valor do Card 03
+                              </td>
+                              <td className="py-1.5 px-3 text-right font-mono font-semibold text-emerald-800">
+                                {formatBRL(memoriaReguaSnp.creditoUn)}
+                              </td>
+                            </tr>
+                          )}
+
+                          {/* BLOCO 1 — Markup divisor aditivo sem tributos (chancela Adri) */}
+                          <tr className="bg-slate-50">
+                            <td className="py-2 px-3 font-bold text-[#261502]">1º</td>
                             <td className="py-2 px-3 font-semibold text-slate-800">
-                              CBS por Fora ({formatPercentBR(cbsRateEfetivo)})
+                              {itemMemoriaAtivo.isSimples
+                                ? itemMemoriaAtivo.isSimplesHibrido
+                                  ? 'Markup Divisor Aditivo + Fator por dentro do Simples (SN Híbrido)'
+                                  : 'Markup Divisor Aditivo + Fator por dentro do Simples (SN Puro)'
+                                : 'Markup Divisor Aditivo da Operação (sem tributos)'}
                             </td>
                             <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×{' '}
-                              {formatPercentBR(cbsRateEfetivo)}%
-                              <br />
-                              <span className="text-[10px] text-slate-500">
-                                CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
-                                referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025 art.
-                                349 §14)
-                              </span>
+                              {(() => {
+                                const margemCardAtivo =
+                                  itemMemoriaAtivo.margemInputPct ??
+                                  margemPorCard[itemMemoriaAtivo.key] ??
+                                  margemReferencia
+                                const somaDvPctAtiva = itemMemoriaAtivo.somaDvPct ?? somaDvPct
+                                return itemMemoriaAtivo.isSimples ? (
+                                  <>
+                                    <strong>LC 123/2006 c/c LC 214/2025:</strong> Empresa do Simples
+                                    Nacional não usa ICMS 18% cheia. Markup divisor aditivo sem
+                                    tributos (nenhum tributo dentro do divisor). O Fator por dentro
+                                    usa a alíquota efetiva do anexo do Simples.
+                                    <br />
+                                    Camada 2 — Divisor = [1 − (DV {formatPercentBR(
+                                      somaDvPctAtiva,
+                                    )}{' '}
+                                    + Margem {formatPercentBR(margemCardAtivo)})] × Fator por dentro
+                                    do Simples = {itemMemoriaAtivo.divisorSemIcms.toFixed(8)} ×{' '}
+                                    {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)} ={' '}
+                                    {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}.
+                                  </>
+                                ) : (
+                                  <>
+                                    <strong>LC 214/2025, art. 12, caput e §2º:</strong> Divisor
+                                    aditivo sem tributos (PIS/COFINS extintos em 2027; ICMS entra
+                                    por último no gross-up). DV e a Margem incidem sobre o PREÇO
+                                    FINAL — o Fator converte a soma dos percentuais para a proporção
+                                    equivalente sobre a base limpa.
+                                    <br />
+                                    Divisor = 1 − (DV {formatPercentBR(somaDvPctAtiva)} + Margem{' '}
+                                    {formatPercentBR(margemCardAtivo)}) × Fator{' '}
+                                    {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)} ={' '}
+                                    {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}.
+                                  </>
+                                )
+                              })()}
                             </td>
                             <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
-                              {formatBRL(itemMemoriaAtivo.cbsUnitario)}
+                              {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
                             </td>
                           </tr>
 
-                          <tr>
-                            <td className="py-2 px-3 font-bold text-[#261502]">6º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              IBS por Fora ({formatPercentBR(ibsRateEfetivo)})
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×{' '}
-                              {formatPercentBR(ibsRateEfetivo)}%
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-emerald-800">
-                              {formatBRL(itemMemoriaAtivo.ibsUnitario)}
-                            </td>
-                          </tr>
-                        </>
-                      )}
+                          {/* Linhas de DV */}
+                          {despesasVariaveis.map((dv, idx) => {
+                            const aliq = dv.aliquota ?? 0
+                            return (
+                              <tr key={dv.id} className="text-slate-600 text-[11px]">
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">1.{idx + 1}</td>
+                                <td className="py-1.5 px-3">DV: {dv.descricao || 'Despesa'}</td>
+                                <td className="py-1.5 px-3 text-slate-500">
+                                  Componente aditivo do divisor: {formatPercentBR(aliq)} —{' '}
+                                  {itemMemoriaAtivo.isSimples
+                                    ? 'entra no fator [1 − (DV + Margem)] multiplicado pelo Fator por dentro do Simples (incidência sobre o preço final)'
+                                    : 'entra na soma 1 − (DV + Margem) × Fator (incidência sobre o preço final)'}
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono">
+                                  {formatBRL(
+                                    roundHalfUp(
+                                      itemMemoriaAtivo.precoVendaUnitario * (aliq / 100),
+                                      2,
+                                    ),
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          })}
 
-                      {/* CLIENTE LUCRO PRESUMIDO OU LUCRO REAL — régua do ADQUIRENTE (decisão Adri):
+                          {/* CLIENTE SIMPLES NACIONAL PURO (SNP) — régua do ADQUIRENTE (decisão Adri) */}
+                          {itemMemoriaAtivo.clienteRegime === 'snp' && (
+                            <>
+                              <tr className="bg-amber-50/70 font-semibold text-slate-900">
+                                <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
+                                <td className="py-2 px-3">Preço de Venda Unitário P</td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  Custo de Aquisição ÷ Divisor do Simples Puro (tudo por dentro).
+                                  <br />
+                                  Fórmula: {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
+                                  {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
+                                </td>
+                              </tr>
+
+                              <tr className="bg-slate-50">
+                                <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  DAS do Simples Puro (
+                                  {formatPercentBR(
+                                    itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 4,
+                                  )}
+                                  %)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>LC 123/2006, art. 18:</strong> Recolhimento unificado no
+                                  DAS sem alíquota cheia (sem ICMS 18%).
+                                  <br />
+                                  Preço {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} ×{' '}
+                                  {formatPercentBR(
+                                    itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 4,
+                                  )}
+                                  %
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)}
+                                </td>
+                              </tr>
+
+                              <tr className="text-slate-600 text-[11px]">
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">3.1</td>
+                                <td className="py-1.5 px-3">
+                                  Fatia ICMS no DAS (
+                                  {formatPercentBR(itemMemoriaAtivo.fatiasDas?.icmsPct ?? 34, 1)})
+                                </td>
+                                <td className="py-1.5 px-3 text-slate-500">
+                                  Parcela de ICMS unificada no DAS (art. 23 LC 123)
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono font-semibold">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.icmsValor ?? 0)}
+                                </td>
+                              </tr>
+                              <tr className="text-slate-600 text-[11px]">
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">3.2</td>
+                                <td className="py-1.5 px-3">
+                                  Fatia CBS no DAS (
+                                  {formatPercentBR(itemMemoriaAtivo.fatiasDas?.cbsPct ?? 15.33, 2)})
+                                </td>
+                                <td className="py-1.5 px-3 text-slate-500">
+                                  Parcela federal unificada da CBS no DAS (transição 2027)
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono font-semibold text-[#b87c14]">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.cbsValor ?? 0)}
+                                </td>
+                              </tr>
+                              <tr className="text-slate-600 text-[11px]">
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">3.3</td>
+                                <td className="py-1.5 px-3">
+                                  Fatia IBS no DAS (
+                                  {formatPercentBR(itemMemoriaAtivo.fatiasDas?.ibsPct ?? 0.17, 2)})
+                                </td>
+                                <td className="py-1.5 px-3 text-slate-500">
+                                  Parcela estadual/municipal unificada do IBS no DAS (transição
+                                  2027)
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono font-semibold text-emerald-800">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.ibsValor ?? 0)}
+                                </td>
+                              </tr>
+                              <tr className="text-slate-600 text-[11px]">
+                                <td className="py-1.5 px-3 text-slate-400 pl-6">3.4</td>
+                                <td className="py-1.5 px-3">
+                                  Fatia Federais IRPJ/CSLL/CPP (
+                                  {formatPercentBR(
+                                    itemMemoriaAtivo.fatiasDas?.federaisPct ?? 50.5,
+                                    2,
+                                  )}
+                                  )
+                                </td>
+                                <td className="py-1.5 px-3 text-slate-500">
+                                  Tributos federais unificados no DAS
+                                </td>
+                                <td className="py-1.5 px-3 text-right font-mono font-semibold">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.federaisValor ?? 0)}
+                                </td>
+                              </tr>
+                            </>
+                          )}
+
+                          {/* CLIENTE SIMPLES NACIONAL HÍBRIDO (SNH) — régua do ADQUIRENTE (decisão Adri) */}
+                          {itemMemoriaAtivo.clienteRegime === 'snh' && (
+                            <>
+                              <tr className="bg-amber-50/70 font-semibold text-slate-900">
+                                <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
+                                <td className="py-2 px-3">Preço Unitário Base P</td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  Custo de Aquisição ÷ Divisor SNH (com DAS híbrido por dentro).
+                                  <br />
+                                  Fórmula: {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
+                                  {itemMemoriaAtivo.divisorPrincipal.toFixed(6)}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
+                                </td>
+                              </tr>
+
+                              <tr className="bg-slate-50">
+                                <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  DAS Híbrido por Dentro (
+                                  {formatPercentBR(
+                                    itemMemoriaAtivo.fatiasDas?.aliquotaTotalPct ?? 3.38,
+                                  )}
+                                  %)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  Apenas ICMS (
+                                  {formatPercentBR(itemMemoriaAtivo.fatiasDas?.icmsPct ?? 34, 1)}) +
+                                  Federais (
+                                  {formatPercentBR(
+                                    itemMemoriaAtivo.fatiasDas?.federaisPct ?? 50.5,
+                                    2,
+                                  )}
+                                  ). CBS e IBS por fora (art. 41 LC 214).
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)}
+                                </td>
+                              </tr>
+
+                              <tr className="bg-amber-50/50">
+                                <td className="py-2 px-3 font-bold text-[#261502]">4º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  Base de Cálculo CBS / IBS (Sem ICMS)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>LC 214/2025, art. 12, §2º, V:</strong> o IBS e a CBS
+                                  incidem sobre a base limpa (fora ficam o ICMS e os próprios
+                                  IBS/CBS). Preço P − ICMS do DAS ={' '}
+                                  {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} −{' '}
+                                  {formatBRL(itemMemoriaAtivo.fatiasDas?.icmsValor ?? 0)}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
+                                </td>
+                              </tr>
+
+                              <tr>
+                                <td className="py-2 px-3 font-bold text-[#261502]">5º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  CBS por Fora ({formatPercentBR(cbsRateEfetivo)})
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×{' '}
+                                  {formatPercentBR(cbsRateEfetivo)}%
+                                  <br />
+                                  <span className="text-[10px] text-slate-500">
+                                    CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
+                                    referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025
+                                    art. 349 §14)
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
+                                  {formatBRL(itemMemoriaAtivo.cbsUnitario)}
+                                </td>
+                              </tr>
+
+                              <tr>
+                                <td className="py-2 px-3 font-bold text-[#261502]">6º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  IBS por Fora ({formatPercentBR(ibsRateEfetivo)})
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×{' '}
+                                  {formatPercentBR(ibsRateEfetivo)}%
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-emerald-800">
+                                  {formatBRL(itemMemoriaAtivo.ibsUnitario)}
+                                </td>
+                              </tr>
+                            </>
+                          )}
+
+                          {/* CLIENTE LUCRO PRESUMIDO OU LUCRO REAL — régua do ADQUIRENTE (decisão Adri):
                           o markup da célula segue o regime do cliente do contador, inclusive quando
                           o FORNECEDOR é SNP (células SNP × LP e SNP × LR). */}
-                      {(itemMemoriaAtivo.clienteRegime === 'lp' ||
-                        itemMemoriaAtivo.clienteRegime === 'lr') && (
-                        <>
-                          <tr className="bg-amber-50/70 font-semibold text-slate-900">
-                            <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
-                            <td className="py-2 px-3">
-                              Base Limpa — Divisor em Duas Camadas (Base IBS/CBS)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>
-                                Régua do preço final (chancela Adri) — LC 214/2025, art. 12, §2º, I
-                                e V:
-                              </strong>{' '}
-                              DV e a margem de contribuição desejada incidem sobre o PREÇO FINAL
-                              (faturamento bruto da nota) — a margem desejada é o que sobra da venda
-                              depois de cobrir mercadoria, tributos e despesas variáveis.
-                              <br />
-                              Camada 1 — Fator = (1 + CBS + IBS) ÷ (1 − ICMS) ={' '}
-                              {(1 + (cbsRateEfetivo + ibsRateEfetivo) / 100).toFixed(6)} ÷{' '}
-                              {(1 - icmsRateEfetivo / 100).toFixed(6)} ={' '}
-                              <strong>{itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}</strong>
-                              <br />
-                              Camada 2 — Divisor = 1 − (DV + Margem) × Fator ={' '}
-                              <strong>{itemMemoriaAtivo.divisorPrincipal.toFixed(8)}</strong>
-                              {itemMemoriaAtivo.composicaoDivisor
-                                ? ` (${itemMemoriaAtivo.composicaoDivisor})`
-                                : ''}
-                              <br />
-                              Fórmula: Base limpa = {formatBRL(itemMemoriaAtivo.custoUnitario)} ÷{' '}
-                              {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}
-                              <br />
-                              <span className="text-[10px] text-slate-500">
-                                Sobre essa base limpa que o IBS e a CBS incidem — ICMS e os próprios
-                                IBS/CBS ficam fora dela (LC 214/2025, art. 12, §2º, I e V).
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
-                            </td>
-                          </tr>
+                          {(itemMemoriaAtivo.clienteRegime === 'lp' ||
+                            itemMemoriaAtivo.clienteRegime === 'lr') && (
+                            <>
+                              <tr className="bg-amber-50/70 font-semibold text-slate-900">
+                                <td className="py-2 px-3 font-bold text-[#261502]">2º</td>
+                                <td className="py-2 px-3">
+                                  Base Limpa — Divisor em Duas Camadas (Base IBS/CBS)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>
+                                    Régua do preço final (chancela Adri) — LC 214/2025, art. 12,
+                                    §2º, I e V:
+                                  </strong>{' '}
+                                  DV e a margem de contribuição desejada incidem sobre o PREÇO FINAL
+                                  (faturamento bruto da nota) — a margem desejada é o que sobra da
+                                  venda depois de cobrir mercadoria, tributos e despesas variáveis.
+                                  <br />
+                                  Camada 1 — Fator = (1 + CBS + IBS) ÷ (1 − ICMS) ={' '}
+                                  {(1 + (cbsRateEfetivo + ibsRateEfetivo) / 100).toFixed(6)} ÷{' '}
+                                  {(1 - icmsRateEfetivo / 100).toFixed(6)} ={' '}
+                                  <strong>
+                                    {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}
+                                  </strong>
+                                  <br />
+                                  Camada 2 — Divisor = 1 − (DV + Margem) × Fator ={' '}
+                                  <strong>{itemMemoriaAtivo.divisorPrincipal.toFixed(8)}</strong>
+                                  {itemMemoriaAtivo.composicaoDivisor
+                                    ? ` (${itemMemoriaAtivo.composicaoDivisor})`
+                                    : ''}
+                                  <br />
+                                  Fórmula: Base limpa = {formatBRL(
+                                    itemMemoriaAtivo.custoUnitario,
+                                  )}{' '}
+                                  ÷ {itemMemoriaAtivo.divisorPrincipal.toFixed(8)}
+                                  <br />
+                                  <span className="text-[10px] text-slate-500">
+                                    Sobre essa base limpa que o IBS e a CBS incidem — ICMS e os
+                                    próprios IBS/CBS ficam fora dela (LC 214/2025, art. 12, §2º, I e
+                                    V).
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
+                                </td>
+                              </tr>
 
-                          <tr>
-                            <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              CBS 2027 (Por Fora)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 214/2025, art. 12, §2º, I:</strong> CBS não integra a
-                              própria base.
-                              <br />
-                              Fórmula: BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×
-                              Alíquota CBS ({formatPercentBR(cbsRateEfetivo)})
-                              <br />
-                              <span className="text-[10px] text-slate-500">
-                                CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
-                                referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025 art.
-                                349 §14)
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
-                              {formatBRL(itemMemoriaAtivo.cbsUnitario)}
-                            </td>
-                          </tr>
+                              <tr>
+                                <td className="py-2 px-3 font-bold text-[#261502]">3º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  CBS 2027 (Por Fora)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>LC 214/2025, art. 12, §2º, I:</strong> CBS não integra a
+                                  própria base.
+                                  <br />
+                                  Fórmula: BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×
+                                  Alíquota CBS ({formatPercentBR(cbsRateEfetivo)})
+                                  <br />
+                                  <span className="text-[10px] text-slate-500">
+                                    CBS 2027: {formatPercentBR(cbsRateEfetivo)} — alíquota-padrão;
+                                    referência 10,5% fixada pelo Senado (PRS 76/2026, LC 214/2025
+                                    art. 349 §14)
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-[#b87c14]">
+                                  {formatBRL(itemMemoriaAtivo.cbsUnitario)}
+                                </td>
+                              </tr>
 
-                          <tr>
-                            <td className="py-2 px-3 font-bold text-[#261502]">4º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              IBS na Venda (Por Fora)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>LC 214/2025, art. 12, §2º, I c/c art. 346:</strong> IBS não
-                              integra a própria base (alíquota-teste).
-                              <br />
-                              Fórmula: BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×
-                              Alíquota IBS ({formatPercentBR(ibsRateEfetivo)})
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-emerald-800">
-                              {formatBRL(itemMemoriaAtivo.ibsUnitario)}
-                            </td>
-                          </tr>
+                              <tr>
+                                <td className="py-2 px-3 font-bold text-[#261502]">4º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  IBS na Venda (Por Fora)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>LC 214/2025, art. 12, §2º, I c/c art. 346:</strong> IBS
+                                  não integra a própria base (alíquota-teste).
+                                  <br />
+                                  Fórmula: BC ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) ×
+                                  Alíquota IBS ({formatPercentBR(ibsRateEfetivo)})
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-emerald-800">
+                                  {formatBRL(itemMemoriaAtivo.ibsUnitario)}
+                                </td>
+                              </tr>
 
-                          <tr className="bg-slate-50 font-semibold text-slate-900">
-                            <td className="py-2 px-3 font-bold text-[#261502]">5º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              Base ICMS = Valor da Operação + CBS + IBS
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>RC Sefaz-SP 32303/2025 e 32931/2026:</strong> IBS/CBS compõem
-                              o valor da operação para fins de ICMS (LC 214/2025, art. 12, §2º, V —
-                              ICMS fora da base IBS/CBS). O subtotal (base limpa + IBS + CBS)
-                              equivale a 82% do preço final — LC 87/1996, art. 13, §1º, I.
-                              <br />
-                              Fórmula: Base limpa ({formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)})
-                              + CBS ({formatBRL(itemMemoriaAtivo.cbsUnitario)}) + IBS (
-                              {formatBRL(itemMemoriaAtivo.ibsUnitario)})
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-slate-900">
-                              {formatBRL(itemMemoriaAtivo.valorSemIcms)}
-                            </td>
-                          </tr>
+                              <tr className="bg-slate-50 font-semibold text-slate-900">
+                                <td className="py-2 px-3 font-bold text-[#261502]">5º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  Base ICMS = Valor da Operação + CBS + IBS
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>RC Sefaz-SP 32303/2025 e 32931/2026:</strong> IBS/CBS
+                                  compõem o valor da operação para fins de ICMS (LC 214/2025, art.
+                                  12, §2º, V — ICMS fora da base IBS/CBS). O subtotal (base limpa +
+                                  IBS + CBS) equivale a 82% do preço final — LC 87/1996, art. 13,
+                                  §1º, I.
+                                  <br />
+                                  Fórmula: Base limpa (
+                                  {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}) + CBS (
+                                  {formatBRL(itemMemoriaAtivo.cbsUnitario)}) + IBS (
+                                  {formatBRL(itemMemoriaAtivo.ibsUnitario)})
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-slate-900">
+                                  {formatBRL(itemMemoriaAtivo.valorSemIcms)}
+                                </td>
+                              </tr>
 
-                          <tr className="bg-amber-50/40">
-                            <td className="py-2 px-3 font-bold text-[#261502]">6º</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              Gross-up do ICMS — PV Final
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>Sefaz-SP RC 32303/2025 e RC 32931/2026:</strong> ICMS
-                              calculado por último, por dentro, com gross-up (Camada 1 do Fator). O
-                              subtotal (base limpa + IBS + CBS) equivale a 82% do preço final — LC
-                              87/1996, art. 13, §1º, I, complementando a RC Sefaz-SP 32931/2026.
-                              <br />
-                              PV final = Base limpa × Fator ={' '}
-                              {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)} ×{' '}
-                              {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}.
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
-                              {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
-                            </td>
-                          </tr>
+                              <tr className="bg-amber-50/40">
+                                <td className="py-2 px-3 font-bold text-[#261502]">6º</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  Gross-up do ICMS — PV Final
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>Sefaz-SP RC 32303/2025 e RC 32931/2026:</strong> ICMS
+                                  calculado por último, por dentro, com gross-up (Camada 1 do
+                                  Fator). O subtotal (base limpa + IBS + CBS) equivale a 82% do
+                                  preço final — LC 87/1996, art. 13, §1º, I, complementando a RC
+                                  Sefaz-SP 32931/2026.
+                                  <br />
+                                  PV final = Base limpa × Fator ={' '}
+                                  {formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)} ×{' '}
+                                  {itemMemoriaAtivo.fatorTributarioEfetivo.toFixed(8)}.
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
+                                  {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
+                                </td>
+                              </tr>
 
-                          <tr className="bg-amber-50/40">
-                            <td className="py-2 px-3 font-bold text-[#261502]">6º-b</td>
-                            <td className="py-2 px-3 font-semibold text-slate-800">
-                              ICMS Devido (Sobre o PV Final)
-                            </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px]">
-                              <strong>CE 196/2022 anexo único XXVII — 18%:</strong> ICMS = PV final
-                              × alíquota ICMS.
-                              <br />
-                              Fórmula: {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} ×{' '}
-                              {formatPercentBR(icmsRateEfetivo)}.
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
-                              {formatBRL(itemMemoriaAtivo.icmsUnitario)}
-                            </td>
-                          </tr>
-                        </>
-                      )}
+                              <tr className="bg-amber-50/40">
+                                <td className="py-2 px-3 font-bold text-[#261502]">6º-b</td>
+                                <td className="py-2 px-3 font-semibold text-slate-800">
+                                  ICMS Devido (Sobre o PV Final)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px]">
+                                  <strong>CE 196/2022 anexo único XXVII — 18%:</strong> ICMS = PV
+                                  final × alíquota ICMS.
+                                  <br />
+                                  Fórmula: {formatBRL(itemMemoriaAtivo.precoVendaUnitario)} ×{' '}
+                                  {formatPercentBR(icmsRateEfetivo)}.
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
+                                  {formatBRL(itemMemoriaAtivo.icmsUnitario)}
+                                </td>
+                              </tr>
+                            </>
+                          )}
 
-                      {/* NOTA FISCAL = TOTAL */}
-                      <tr className="bg-[#fdedc3]/80 font-black text-[#261502] text-sm">
-                        <td className="py-2.5 px-3">
-                          {itemMemoriaAtivo.key === 'snp'
-                            ? '7º'
-                            : itemMemoriaAtivo.clienteRegime === 'snp'
-                              ? '4º'
-                              : '7º'}
-                        </td>
-                        <td className="py-2.5 px-3">Nota Fiscal = Total Cobrado (Unitário)</td>
-                        <td className="py-2.5 px-3 text-xs font-normal">
-                          {itemMemoriaAtivo.clienteRegime === 'snh' &&
-                          itemMemoriaAtivo.key !== 'snp'
-                            ? 'Preço P + CBS por fora + IBS por fora destacados na nota fiscal.'
-                            : 'Valor total faturado na nota fiscal ao adquirente.'}
-                        </td>
-                        <td className="py-2.5 px-3 text-right text-base">
-                          {formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
-                        </td>
-                      </tr>
-
-                      {/* TOTAL DO LOTE */}
-                      {(() => {
-                        const qtdAtivaModal =
-                          quantidadePorCard[itemMemoriaAtivo.key] !== undefined &&
-                          (quantidadePorCard[itemMemoriaAtivo.key] as number) > 0
-                            ? Math.round(quantidadePorCard[itemMemoriaAtivo.key] as number)
-                            : quantidadeReferencia
-                        return (
-                          <tr className="bg-[#fff9eb] font-bold text-[#261502] text-xs">
-                            <td className="py-2 px-3">
+                          {/* NOTA FISCAL = TOTAL */}
+                          <tr className="bg-[#fdedc3]/80 font-black text-[#261502] text-sm">
+                            <td className="py-2.5 px-3">
                               {itemMemoriaAtivo.key === 'snp'
-                                ? '8º'
+                                ? '7º'
                                 : itemMemoriaAtivo.clienteRegime === 'snp'
-                                  ? '5º'
-                                  : '8º'}
+                                  ? '4º'
+                                  : '7º'}
                             </td>
-                            <td className="py-2 px-3">
-                              Total do Lote Simulado ({qtdAtivaModal} un.)
+                            <td className="py-2.5 px-3">Nota Fiscal = Total Cobrado (Unitário)</td>
+                            <td className="py-2.5 px-3 text-xs font-normal">
+                              {itemMemoriaAtivo.clienteRegime === 'snh' &&
+                              itemMemoriaAtivo.key !== 'snp'
+                                ? 'Preço P + CBS por fora + IBS por fora destacados na nota fiscal.'
+                                : 'Valor total faturado na nota fiscal ao adquirente.'}
                             </td>
-                            <td className="py-2 px-3 text-slate-600 text-[11px] font-normal">
-                              Nota Fiscal Total ({formatBRL(itemMemoriaAtivo.totalNotaUnitario)}) ×
-                              Quantidade ({qtdAtivaModal} un.)
-                            </td>
-                            <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
-                              {formatBRL(itemMemoriaAtivo.totalNotaLote)}
+                            <td className="py-2.5 px-3 text-right text-base">
+                              {formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
                             </td>
                           </tr>
-                        )
-                      })()}
 
-                      {/* Lucro e Margem Efetiva Realizada */}
-                      <tr className="bg-emerald-50/60 font-semibold text-emerald-950">
-                        <td className="py-2 px-3 font-bold text-emerald-800">(=)</td>
-                        <td className="py-2 px-3">Margem Líquida Realizada</td>
-                        <td className="py-2 px-3 text-emerald-800 text-[11px] font-normal">
-                          Preço ({formatBRL(itemMemoriaAtivo.precoVendaUnitario)}) − Custo (
-                          {formatBRL(itemMemoriaAtivo.custoUnitario)}) − Tributos (
-                          {formatBRL(
-                            itemMemoriaAtivo.isSimples
-                              ? (itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)
-                              : itemMemoriaAtivo.icmsUnitario +
-                                  itemMemoriaAtivo.cbsUnitario +
-                                  itemMemoriaAtivo.ibsUnitario,
-                          )}
-                          ) − Σ DV ({formatBRL(itemMemoriaAtivo.dvUnitarioTotal)})
-                        </td>
-                        <td className="py-2 px-3 text-right font-mono font-black text-emerald-700">
-                          {formatBRL(itemMemoriaAtivo.lucroUnitarioRealizado)} (
-                          {formatPercentBR(itemMemoriaAtivo.margemEfetivaPct)})
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* FECHAMENTO DA MEMÓRIA — etapas chanceladas: custo → base limpa → preço final */}
-                <div className="rounded-xl border border-[#b87c14]/50 bg-[#fff9eb]/60 p-3 space-y-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#261502]">
-                    <Layers className="w-3.5 h-3.5 text-[#b87c14]" />
-                    <span>Fechamento da Memória — Custo → Base Limpa → Preço Final</span>
-                  </div>
-                  <table className="w-full border-collapse text-left text-[11px]">
-                    <thead className="bg-[#261502] text-amber-200 text-[10px] uppercase tracking-wider">
-                      <tr>
-                        <th className="py-1.5 px-2.5">Etapa</th>
-                        <th className="py-1.5 px-2.5">Como se chega lá</th>
-                        <th className="py-1.5 px-2.5 text-right">Valor</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-slate-800">
-                      <tr>
-                        <td className="py-1.5 px-2.5 font-semibold">1. Custo</td>
-                        <td className="py-1.5 px-2.5 text-slate-600">
-                          Custo de aquisição lido do Card 03 da Calculadora de Compras
-                        </td>
-                        <td className="py-1.5 px-2.5 text-right font-mono font-bold">
-                          {formatBRL(itemMemoriaAtivo.custoUnitario)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-1.5 px-2.5 font-semibold">2. Base limpa</td>
-                        <td className="py-1.5 px-2.5 text-slate-600">
-                          {itemMemoriaAtivo.isSimples && !itemMemoriaAtivo.isSimplesHibrido ? (
-                            <>
-                              Não se aplica — no SN puro não há CBS/IBS por fora: recolhimento
-                              unificado no DAS (LC 123/2006, art. 18).
-                            </>
-                          ) : itemMemoriaAtivo.isSimplesHibrido ? (
-                            <>
-                              BC do IBS/CBS = Preço − ICMS do DAS; o IBS e a CBS incidem sobre a
-                              base limpa (LC 214/2025, art. 12, §2º, V).
-                            </>
-                          ) : (
-                            <>
-                              Base limpa = Custo ÷ Divisor em duas camadas; o IBS e a CBS incidem
-                              sobre a base limpa — ICMS e os próprios IBS/CBS ficam fora dessa base
-                              (LC 214/2025, art. 12, §2º, I e V).
-                            </>
-                          )}
-                        </td>
-                        <td className="py-1.5 px-2.5 text-right font-mono font-bold">
-                          {itemMemoriaAtivo.isSimples && !itemMemoriaAtivo.isSimplesHibrido
-                            ? '—'
-                            : formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-1.5 px-2.5 font-semibold">3. Preço final</td>
-                        <td className="py-1.5 px-2.5 text-slate-600">
-                          {itemMemoriaAtivo.isSimples ? (
-                            itemMemoriaAtivo.isSimplesHibrido ? (
-                              <>
-                                Preço final = Base limpa − DAS híbrido; recomposto por dentro com o
-                                Fator por dentro do Simples (Divisor = [1 − (DV + Margem)] × Fator).
-                              </>
-                            ) : (
-                              <>
-                                Preço final = Base limpa × Fator por dentro do Simples (1 − alíquota
-                                efetiva SN; LC 123/2006, art. 18).
-                              </>
+                          {/* TOTAL DO LOTE */}
+                          {(() => {
+                            const qtdAtivaModal =
+                              quantidadePorCard[itemMemoriaAtivo.key] !== undefined &&
+                              (quantidadePorCard[itemMemoriaAtivo.key] as number) > 0
+                                ? Math.round(quantidadePorCard[itemMemoriaAtivo.key] as number)
+                                : quantidadeReferencia
+                            return (
+                              <tr className="bg-[#fff9eb] font-bold text-[#261502] text-xs">
+                                <td className="py-2 px-3">
+                                  {itemMemoriaAtivo.key === 'snp'
+                                    ? '8º'
+                                    : itemMemoriaAtivo.clienteRegime === 'snp'
+                                      ? '5º'
+                                      : '8º'}
+                                </td>
+                                <td className="py-2 px-3">
+                                  Total do Lote Simulado ({qtdAtivaModal} un.)
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 text-[11px] font-normal">
+                                  Nota Fiscal Total ({formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
+                                  ) × Quantidade ({qtdAtivaModal} un.)
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-black text-[#261502]">
+                                  {formatBRL(itemMemoriaAtivo.totalNotaLote)}
+                                </td>
+                              </tr>
                             )
-                          ) : itemMemoriaAtivo.clienteRegime === 'lp' ||
-                            itemMemoriaAtivo.clienteRegime === 'lr' ? (
-                            <>
-                              Preço final = Base limpa × Fator (gross-up do ICMS por dentro — LC
-                              87/1996, art. 13, §1º, I).
-                            </>
-                          ) : (
-                            <>Preço final = Custo ÷ Divisor (DAS por dentro).</>
-                          )}
-                        </td>
-                        <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
-                          {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
-                        </td>
-                      </tr>
-                      <tr className="bg-amber-50/60">
-                        <td className="py-1.5 px-2.5 font-semibold">= Nota Fiscal</td>
-                        <td className="py-1.5 px-2.5 text-slate-600">
-                          {itemMemoriaAtivo.isSimples && !itemMemoriaAtivo.isSimplesHibrido
-                            ? 'Total cobrado do adquirente (DAS unificado por dentro).'
-                            : 'Total cobrado com CBS e IBS por fora destacados na nota.'}
-                        </td>
-                        <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
-                          {formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                          })()}
 
-                {/* Rodapé com Fundamentação Legal */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-[11px]">
-                    <Info className="w-3.5 h-3.5 text-[#b87c14]" />
-                    <span>Dispositivos Legais Aplicáveis ao Cliente {clienteMetaAtiva.sigla}:</span>
-                  </div>
-                  <p className="text-[10px] text-slate-600 leading-relaxed">
-                    {clienteMetaAtiva.fundamento}
-                  </p>
-                  <p className="text-[10px] text-slate-700 font-semibold leading-relaxed pt-1 border-t border-slate-200">
-                    Fundamentação Legal: LC 214/2025 art. 12 §2º V (ICMS fora da base do IBS/CBS em
-                    2026–2032); art. 12 §2º I (CBS e IBS por fora da própria base); Sefaz-SP
-                    Respostas a Consultas 32303/2025 e 32931/2026 (IBS e CBS compõem a base de
-                    cálculo do ICMS); LC 123/2006 art. 18 (Simples Nacional unificado). CBS 2027
-                    fixada pelo Senado — PRS 76/2026 (art. 349, §14, LC 214/2025): referência 10,5%,
-                    alíquota-padrão 10,4%.
-                  </p>
-                </div>
+                          {/* Lucro e Margem Efetiva Realizada */}
+                          <tr className="bg-emerald-50/60 font-semibold text-emerald-950">
+                            <td className="py-2 px-3 font-bold text-emerald-800">(=)</td>
+                            <td className="py-2 px-3">Margem Líquida Realizada</td>
+                            <td className="py-2 px-3 text-emerald-800 text-[11px] font-normal">
+                              Preço ({formatBRL(itemMemoriaAtivo.precoVendaUnitario)}) − Custo (
+                              {formatBRL(itemMemoriaAtivo.custoUnitario)}) − Tributos (
+                              {formatBRL(
+                                itemMemoriaAtivo.isSimples
+                                  ? (itemMemoriaAtivo.fatiasDas?.dasTotal ?? 0)
+                                  : itemMemoriaAtivo.icmsUnitario +
+                                      itemMemoriaAtivo.cbsUnitario +
+                                      itemMemoriaAtivo.ibsUnitario,
+                              )}
+                              ) − Σ DV ({formatBRL(itemMemoriaAtivo.dvUnitarioTotal)})
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono font-black text-emerald-700">
+                              {formatBRL(itemMemoriaAtivo.lucroUnitarioRealizado)} (
+                              {formatPercentBR(itemMemoriaAtivo.margemEfetivaPct)})
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* Camada B — Fechamento (resumo enxuto em tabela de 3 etapas) */}
+                  <AccordionItem
+                    value="fechamento"
+                    className="border border-slate-200 rounded-xl px-3 bg-white"
+                  >
+                    <AccordionTrigger className="text-xs font-bold text-[#261502] hover:no-underline py-3">
+                      Ver fechamento da memória (custo → base limpa → preço final)
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-1 pb-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#261502]">
+                          <Layers className="w-3.5 h-3.5 text-[#b87c14]" />
+                          <span>Fechamento da Memória — Custo → Base Limpa → Preço Final</span>
+                        </div>
+                        <table className="w-full border-collapse text-left text-[11px]">
+                          <thead className="bg-[#261502] text-amber-200 text-[10px] uppercase tracking-wider">
+                            <tr>
+                              <th className="py-1.5 px-2.5">Etapa</th>
+                              <th className="py-1.5 px-2.5">Como se chega lá</th>
+                              <th className="py-1.5 px-2.5 text-right">Valor</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 text-slate-800">
+                            <tr>
+                              <td className="py-1.5 px-2.5 font-semibold">1. Custo</td>
+                              <td className="py-1.5 px-2.5 text-slate-600">
+                                Custo de aquisição lido do Card 03 da Calculadora de Compras
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-mono font-bold">
+                                {formatBRL(itemMemoriaAtivo.custoUnitario)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5 px-2.5 font-semibold">2. Base limpa</td>
+                              <td className="py-1.5 px-2.5 text-slate-600">
+                                {itemMemoriaAtivo.isSimples &&
+                                !itemMemoriaAtivo.isSimplesHibrido ? (
+                                  <>
+                                    Não se aplica — no SN puro não há CBS/IBS por fora: recolhimento
+                                    unificado no DAS (LC 123/2006, art. 18).
+                                  </>
+                                ) : itemMemoriaAtivo.isSimplesHibrido ? (
+                                  <>
+                                    BC do IBS/CBS = Preço − ICMS do DAS; o IBS e a CBS incidem sobre
+                                    a base limpa (LC 214/2025, art. 12, §2º, V).
+                                  </>
+                                ) : (
+                                  <>
+                                    Base limpa = Custo ÷ Divisor em duas camadas; o IBS e a CBS
+                                    incidem sobre a base limpa — ICMS e os próprios IBS/CBS ficam
+                                    fora dessa base (LC 214/2025, art. 12, §2º, I e V).
+                                  </>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-mono font-bold">
+                                {itemMemoriaAtivo.isSimples && !itemMemoriaAtivo.isSimplesHibrido
+                                  ? '—'
+                                  : formatBRL(itemMemoriaAtivo.baseCalculoIbsCbs)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5 px-2.5 font-semibold">3. Preço final</td>
+                              <td className="py-1.5 px-2.5 text-slate-600">
+                                {itemMemoriaAtivo.isSimples ? (
+                                  itemMemoriaAtivo.isSimplesHibrido ? (
+                                    <>
+                                      Preço final = Base limpa − DAS híbrido; recomposto por dentro
+                                      com o Fator por dentro do Simples (Divisor = [1 − (DV +
+                                      Margem)] × Fator).
+                                    </>
+                                  ) : (
+                                    <>
+                                      Preço final = Base limpa × Fator por dentro do Simples (1 −
+                                      alíquota efetiva SN; LC 123/2006, art. 18).
+                                    </>
+                                  )
+                                ) : itemMemoriaAtivo.clienteRegime === 'lp' ||
+                                  itemMemoriaAtivo.clienteRegime === 'lr' ? (
+                                  <>
+                                    Preço final = Base limpa × Fator (gross-up do ICMS por dentro —
+                                    LC 87/1996, art. 13, §1º, I).
+                                  </>
+                                ) : (
+                                  <>Preço final = Custo ÷ Divisor (DAS por dentro).</>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
+                                {formatBRL(itemMemoriaAtivo.precoVendaUnitario)}
+                              </td>
+                            </tr>
+                            <tr className="bg-amber-50/60">
+                              <td className="py-1.5 px-2.5 font-semibold">= Nota Fiscal</td>
+                              <td className="py-1.5 px-2.5 text-slate-600">
+                                {itemMemoriaAtivo.isSimples && !itemMemoriaAtivo.isSimplesHibrido
+                                  ? 'Total cobrado do adquirente (DAS unificado por dentro).'
+                                  : 'Total cobrado com CBS e IBS por fora destacados na nota.'}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-mono font-black text-[#261502]">
+                                {formatBRL(itemMemoriaAtivo.totalNotaUnitario)}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* Camada C — Fundamentação legal e sinalização PRS 76/2026 (sempre acessível, recolhida) */}
+                  <AccordionItem
+                    value="fundamentacao"
+                    className="border border-slate-200 rounded-xl px-3 bg-white"
+                  >
+                    <AccordionTrigger className="text-xs font-bold text-[#261502] hover:no-underline py-3">
+                      Ver fundamentação legal e sinalização PRS 76/2026
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-1 pb-3">
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-800 text-[11px]">
+                          <Info className="w-3.5 h-3.5 text-[#b87c14]" />
+                          <span>
+                            Dispositivos Legais Aplicáveis ao Cliente {clienteMetaAtiva.sigla}:
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-600 leading-relaxed">
+                          {clienteMetaAtiva.fundamento}
+                        </p>
+                        <p className="text-[10px] text-slate-700 font-semibold leading-relaxed pt-1 border-t border-slate-200">
+                          Fundamentação Legal: LC 214/2025 art. 12 §2º V (ICMS fora da base do
+                          IBS/CBS em 2026–2032); art. 12 §2º I (CBS e IBS por fora da própria base);
+                          Sefaz-SP Respostas a Consultas 32303/2025 e 32931/2026 (IBS e CBS compõem
+                          a base de cálculo do ICMS); LC 123/2006 art. 18 (Simples Nacional
+                          unificado). CBS 2027 fixada pelo Senado — PRS 76/2026 (art. 349, §14, LC
+                          214/2025): referência 10,5%, alíquota-padrão 10,4%.
+                        </p>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               </div>
             )}
           </DialogContent>
